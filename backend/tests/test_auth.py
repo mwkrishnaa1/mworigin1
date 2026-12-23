@@ -1,3 +1,9 @@
+import sqlite3
+from types import SimpleNamespace
+from unittest.mock import Mock
+
+import pytest
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Query
 
 from app.models import Seller, User
@@ -86,6 +92,58 @@ def test_email_uniqueness_race_is_returned_as_conflict(client, monkeypatch):
     assert skipped_precheck
     assert response.status_code == 409, response.text
     assert response.json()["error"]["message"] == "An account with this email already exists"
+
+
+def test_registration_integrity_error_for_unrelated_constraint_is_reraised_with_rollback(
+    db, monkeypatch
+):
+    from app.api.v1.auth import _registration_transaction
+
+    original_error = sqlite3.IntegrityError(
+        "UNIQUE constraint failed: unrelated_table.external_id"
+    )
+    integrity_error = IntegrityError("INSERT", {}, original_error)
+    rollback = Mock(wraps=db.rollback)
+
+    def fail_commit():
+        raise integrity_error
+
+    monkeypatch.setattr(db, "commit", fail_commit)
+    monkeypatch.setattr(db, "rollback", rollback)
+
+    with pytest.raises(IntegrityError) as error:
+        with _registration_transaction(db):
+            pass
+
+    assert error.value is integrity_error
+    rollback.assert_called_once_with()
+
+
+def test_postgres_registration_unique_constraints_are_classified_explicitly():
+    from app.api.v1.auth import _registration_conflict_message
+
+    cases = {
+        "ix_users_email": "An account with this email already exists",
+        "ix_creator_profiles_username": "This creator username is already taken",
+        "ix_unrelated_unique": None,
+    }
+    for constraint_name, expected_message in cases.items():
+        original_error = SimpleNamespace(
+            sqlstate="23505",
+            diag=SimpleNamespace(constraint_name=constraint_name),
+        )
+        error = IntegrityError("INSERT", {}, original_error)
+        assert _registration_conflict_message(error) == expected_message
+
+    foreign_key_error = IntegrityError(
+        "INSERT",
+        {},
+        SimpleNamespace(
+            sqlstate="23503",
+            diag=SimpleNamespace(constraint_name="ix_users_email"),
+        ),
+    )
+    assert _registration_conflict_message(foreign_key_error) is None
 
 
 def test_registration_validation_is_field_specific_and_privileged_roles_are_rejected(client):

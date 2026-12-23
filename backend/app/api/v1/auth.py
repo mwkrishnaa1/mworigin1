@@ -1,6 +1,7 @@
 import hashlib
 import secrets
 import smtplib
+import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import timedelta, timezone
@@ -39,22 +40,42 @@ from app.core.deps import CurrentUser
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
+_REGISTRATION_UNIQUE_CONSTRAINTS = {
+    "ix_users_email": "An account with this email already exists",
+    "ix_creator_profiles_username": "This creator username is already taken",
+}
+
+
+def _registration_conflict_message(exc: IntegrityError) -> str | None:
+    original = exc.orig
+    sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+    if sqlstate == "23505":
+        constraint_name = getattr(getattr(original, "diag", None), "constraint_name", None)
+        return _REGISTRATION_UNIQUE_CONSTRAINTS.get(constraint_name)
+
+    if isinstance(original, sqlite3.IntegrityError):
+        if getattr(original, "sqlite_errorcode", None) != sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+            return None
+        return {
+            "UNIQUE constraint failed: users.email":
+                _REGISTRATION_UNIQUE_CONSTRAINTS["ix_users_email"],
+            "UNIQUE constraint failed: creator_profiles.username":
+                _REGISTRATION_UNIQUE_CONSTRAINTS["ix_creator_profiles_username"],
+        }.get(str(original))
+
+    return None
+
 
 @contextmanager
-def _registration_transaction(
-    db: Session, email: str, username: str | None = None
-) -> Iterator[None]:
+def _registration_transaction(db: Session) -> Iterator[None]:
     try:
         yield
         db.commit()
     except IntegrityError as exc:
         db.rollback()
-        if db.query(User.id).filter(User.email == email).first():
-            raise Conflict("An account with this email already exists") from exc
-        if username and db.query(CreatorProfile.id).filter(
-            CreatorProfile.username == username
-        ).first():
-            raise Conflict("This creator username is already taken") from exc
+        conflict_message = _registration_conflict_message(exc)
+        if conflict_message:
+            raise Conflict(conflict_message) from exc
         raise
     except Exception:
         db.rollback()
@@ -102,7 +123,7 @@ def register(payload: RegisterIn, request: Request, response: Response, db: Sess
         phone=payload.phone.strip(),
         role=payload.role,
     )
-    with _registration_transaction(db, email):
+    with _registration_transaction(db):
         db.add(user)
         db.flush()
 
@@ -172,7 +193,7 @@ def register_brand(
         verification_status="pending",
         status="active",
     )
-    with _registration_transaction(db, email):
+    with _registration_transaction(db):
         db.add(user)
         db.flush()
         db.add(brand)
@@ -239,7 +260,7 @@ def register_creator(
         audience_source="self_reported",
         status="active",
     )
-    with _registration_transaction(db, email, username):
+    with _registration_transaction(db):
         db.add(user)
         db.flush()
         db.add(profile)
