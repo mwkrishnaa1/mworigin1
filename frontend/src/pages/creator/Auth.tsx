@@ -87,16 +87,16 @@ export default function CreatorAuth({ initialMode = 'login' }: { initialMode?: '
                   </label>
                 </div>
                 <label className="field">Portfolio URL (HTTPS)
-                  <input type="url" value={form.portfolio_url} onChange={(event) => setForm({ ...form, portfolio_url: event.target.value })} />
+                  <input type="url" pattern="https://.+" title="Enter a URL beginning with https://" value={form.portfolio_url} onChange={(event) => setForm({ ...form, portfolio_url: event.target.value })} />
                 </label>
                 <div className="grid-2">
                   <label className="field">Social platform
                     <select value={form.platform} onChange={(event) => setForm({ ...form, platform: event.target.value })}>
-                      {['instagram', 'youtube', 'tiktok', 'facebook', 'other'].map((value) => <option key={value}>{value}</option>)}
+                      {['instagram', 'youtube', 'tiktok', 'facebook'].map((value) => <option key={value}>{value}</option>)}
                     </select>
                   </label>
                   <label className="field">Public social profile URL (HTTPS)
-                    <input type="url" value={form.platform_url} onChange={(event) => setForm({ ...form, platform_url: event.target.value })} />
+                    <input type="url" pattern="https://.+" title="Enter a URL beginning with https://" value={form.platform_url} onChange={(event) => setForm({ ...form, platform_url: event.target.value })} />
                   </label>
                 </div>
                 <label className="field">Bio

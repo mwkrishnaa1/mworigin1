@@ -100,17 +100,17 @@ export default function Auth() {
                 </div>
                 <div className="field">
                   <label>Your name</label>
-                  <input required value={form.name} onChange={(event) => update('name', event.target.value)} />
+                  <input required minLength={2} maxLength={120} value={form.name} onChange={(event) => update('name', event.target.value)} />
                 </div>
                 <div className="field">
                   <label>Phone</label>
-                  <input value={form.phone} onChange={(event) => update('phone', event.target.value)} />
+                  <input maxLength={20} value={form.phone} onChange={(event) => update('phone', event.target.value)} />
                 </div>
                 {role === 'seller' ? (
                   <>
                     <div className="field">
                       <label>Business name</label>
-                      <input required value={form.business_name} onChange={(event) => update('business_name', event.target.value)} />
+                      <input required minLength={2} maxLength={160} value={form.business_name} onChange={(event) => update('business_name', event.target.value)} />
                     </div>
                     <div className="row">
                       <div className="field grow">
@@ -125,7 +125,7 @@ export default function Auth() {
                       </div>
                       <div className="field grow">
                         <label>City</label>
-                        <input required value={form.city} onChange={(event) => update('city', event.target.value)} />
+                        <input required maxLength={80} value={form.city} onChange={(event) => update('city', event.target.value)} />
                       </div>
                     </div>
                   </>

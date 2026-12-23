@@ -18,6 +18,25 @@ function readCookie(name: string): string | null {
   return match ? decodeURIComponent(match[1]) : null
 }
 
+function formatValidationDetails(details: unknown): string | undefined {
+  if (!Array.isArray(details)) return undefined
+
+  const messages = details.flatMap((item) => {
+    if (!item || typeof item !== 'object') return []
+    const error = item as { loc?: unknown; msg?: unknown }
+    if (typeof error.msg !== 'string') return []
+    const location = Array.isArray(error.loc)
+      ? error.loc
+        .filter((part) => typeof part === 'string' || typeof part === 'number')
+        .filter((part) => !['body', 'query', 'path', 'header', 'cookie'].includes(String(part)))
+        .map(String)
+        .join('.')
+      : ''
+    return [`${location ? `${location}: ` : ''}${error.msg}`]
+  })
+  return messages.length ? messages.join('; ') : undefined
+}
+
 async function request<T>(method: string, path: string, body?: unknown, isForm = false): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json'
@@ -42,11 +61,15 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
   }
   if (!response.ok) {
     const error = payload?.error ?? {}
+    const details = error.details
+    const validationMessage = error.code === 'validation_error'
+      ? formatValidationDetails(details)
+      : undefined
     throw new ApiError(
       response.status,
       error.code ?? 'request_failed',
-      error.message ?? `Request failed (${response.status})`,
-      error.details,
+      validationMessage ?? error.message ?? `Request failed (${response.status})`,
+      details,
     )
   }
   return payload as T

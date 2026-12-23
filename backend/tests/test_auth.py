@@ -1,9 +1,14 @@
+from sqlalchemy.orm import Query
+
+from app.models import Seller, User
 from tests.conftest import auth_headers, register
 
 
 def test_register_login_and_me(client):
     user = register(client, email="asha@example.com", name="Asha")
     assert user["role"] == "customer"
+    assert user["account_type"] == "customer"
+    assert client.cookies.get("mw_csrf")
 
     login = client.post(
         "/api/v1/auth/login",
@@ -18,6 +23,30 @@ def test_register_login_and_me(client):
     assert me.json()["user"]["email"] == "asha@example.com"
 
 
+def test_seller_registration_creates_seller_account(client, db):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "seller@example.com",
+            "password": "StrongPass123",
+            "name": "Seller Owner",
+            "phone": "9876543210",
+            "role": "seller",
+            "business_name": "Seller Business",
+            "seller_type": "wholesaler",
+            "city": "Hyderabad",
+        },
+    )
+    assert response.status_code == 201, response.text
+    data = response.json()
+    assert data["user"]["role"] == "seller"
+    assert data["user"]["account_type"] == "customer"
+    assert data["csrf_token"] == client.cookies.get("mw_csrf")
+    seller = db.query(Seller).filter(Seller.user_id == data["user"]["id"]).one()
+    assert seller.business_name == "Seller Business"
+    assert seller.seller_type == "wholesale_supplier"
+
+
 def test_duplicate_email_is_rejected(client):
     register(client, email="dupe@example.com")
     response = client.post(
@@ -30,6 +59,78 @@ def test_duplicate_email_is_rejected(client):
         },
     )
     assert response.status_code == 409
+
+
+def test_email_uniqueness_race_is_returned_as_conflict(client, monkeypatch):
+    register(client, email="race@example.com")
+    original_first = Query.first
+    skipped_precheck = False
+
+    def skip_first_user_check(query):
+        nonlocal skipped_precheck
+        if not skipped_precheck and query.column_descriptions[0].get("entity") is User:
+            skipped_precheck = True
+            return None
+        return original_first(query)
+
+    monkeypatch.setattr(Query, "first", skip_first_user_check)
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "race@example.com",
+            "password": "StrongPass123",
+            "name": "Concurrent Duplicate",
+        },
+        headers={"X-CSRF-Token": client.cookies.get("mw_csrf", "")},
+    )
+    assert skipped_precheck
+    assert response.status_code == 409, response.text
+    assert response.json()["error"]["message"] == "An account with this email already exists"
+
+
+def test_registration_validation_is_field_specific_and_privileged_roles_are_rejected(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={"email": "invalid@example.com", "password": "StrongPass123", "role": "admin"},
+    )
+    assert response.status_code == 422
+    errors = response.json()["error"]["details"]
+    assert any("name" in error["loc"] for error in errors)
+    assert any("role" in error["loc"] for error in errors)
+
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "email": "seller-no-business@example.com",
+            "password": "StrongPass123",
+            "name": "Seller Owner",
+            "role": "seller",
+        },
+    )
+    assert response.status_code == 422
+    assert response.json()["error"]["details"] == {"field": "business_name"}
+
+
+def test_registration_failure_rolls_back_user(client, db, monkeypatch):
+    from fastapi.testclient import TestClient
+    from app.main import app
+    from app.api.v1 import auth as auth_api
+
+    def fail_audit(*_args, **_kwargs):
+        raise RuntimeError("simulated audit failure")
+
+    monkeypatch.setattr(auth_api.audit, "record", fail_audit)
+    with TestClient(app, raise_server_exceptions=False) as error_client:
+        response = error_client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "rollback@example.com",
+                "password": "StrongPass123",
+                "name": "Rollback User",
+            },
+        )
+        assert response.status_code == 500
+        assert db.query(User).filter(User.email == "rollback@example.com").count() == 0
 
 
 def test_change_password(client):

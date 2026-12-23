@@ -118,12 +118,12 @@ export default function BrandAuth({ initialMode = 'login' }: { initialMode?: 'lo
                 <>
                   {!user ? (
                     <>
-                      <label className="field">Your name<input required value={form.ownerName} onChange={(event) => update('ownerName', event.target.value)} /></label>
+                      <label className="field">Your name<input required minLength={2} maxLength={120} value={form.ownerName} onChange={(event) => update('ownerName', event.target.value)} /></label>
                       <label className="field">Email<input required type="email" value={form.email} onChange={(event) => update('email', event.target.value)} /></label>
-                      <label className="field">Password<input required type="password" minLength={8} value={form.password} onChange={(event) => update('password', event.target.value)} /><span className="hint">At least 8 characters.</span></label>
+                      <label className="field">Password<input required type="password" minLength={8} maxLength={128} value={form.password} onChange={(event) => update('password', event.target.value)} /><span className="hint">At least 8 characters.</span></label>
                     </>
                   ) : null}
-                  <label className="field">Business / brand name<input required minLength={2} value={form.brandName} onChange={(event) => update('brandName', event.target.value)} /></label>
+                  <label className="field">Business / brand name<input required minLength={2} maxLength={160} value={form.brandName} onChange={(event) => update('brandName', event.target.value)} /></label>
                   <div className="grid-2">
                     <label className="field">Business type
                       <select value={form.businessType} onChange={(event) => update('businessType', event.target.value)}>
@@ -132,9 +132,9 @@ export default function BrandAuth({ initialMode = 'login' }: { initialMode?: 'lo
                     </label>
                     <label className="field">City<input maxLength={100} value={form.city} onChange={(event) => update('city', event.target.value)} /></label>
                   </div>
-                  <label className="field">Business website (HTTPS)<input type="url" placeholder="https://example.com" value={form.websiteUrl} onChange={(event) => update('websiteUrl', event.target.value)} /></label>
+                  <label className="field">Business website (HTTPS)<input type="url" pattern="https://.+" title="Enter a URL beginning with https://" placeholder="https://example.com" value={form.websiteUrl} onChange={(event) => update('websiteUrl', event.target.value)} /></label>
                   <label className="field">Business details<textarea maxLength={5000} value={form.description} onChange={(event) => update('description', event.target.value)} /></label>
-                  <label className="field">Business registration reference<input required maxLength={120} value={form.registrationReference} onChange={(event) => update('registrationReference', event.target.value)} /><span className="hint">Required for admin verification. Your profile remains private until approved.</span></label>
+                  <label className="field">Business registration reference<input required minLength={2} maxLength={120} value={form.registrationReference} onChange={(event) => update('registrationReference', event.target.value)} /><span className="hint">Required for admin verification. Your profile remains private until approved.</span></label>
                 </>
               ) : (
                 <>
