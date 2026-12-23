@@ -4,7 +4,7 @@ import uuid
 os.environ["DATABASE_URL"] = "sqlite:///./test_minuteway.db"
 os.environ["RATE_LIMIT_ENABLED"] = "false"
 os.environ["ENVIRONMENT"] = "test"
-os.environ["SECRET_KEY"] = "test-secret-key"
+os.environ["SECRET_KEY"] = "test-only-secret-key-for-minuteway-automated-tests-2026"
 
 import pytest
 from fastapi.testclient import TestClient
