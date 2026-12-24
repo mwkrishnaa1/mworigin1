@@ -10,7 +10,7 @@ export default function Sell() {
             <h1>Your business, discovered by the right buyers.</h1>
             <p className="lead">
               Publish a catalogue, receive structured enquiries and keep the conversation,
-              quotation and order in your own hands. MinuteWay does not take payment or force checkout.
+              quotation and order in your own hands. Mworigin does not take payment or force checkout.
             </p>
             <div className="row">
               <Link className="btn btn-primary" to="/auth?mode=register&role=seller">Open a shop</Link>
@@ -42,8 +42,8 @@ export default function Sell() {
           <div className="grid-3">
             {[
               ['Existing website', 'Add a website connection and keep your own checkout. Orders and enquiries can be synchronised.'],
-              ['WhatsApp-first', 'Publish your catalogue on MinuteWay and hand off conversations to WhatsApp.'],
-              ['New shop', 'Create a MinuteWay shop from scratch with products, MOQs and a public profile.'],
+              ['WhatsApp-first', 'Publish your catalogue on Mworigin and hand off conversations to WhatsApp.'],
+              ['New shop', 'Create a Mworigin shop from scratch with products, MOQs and a public profile.'],
             ].map(([title, body]) => (
               <div className="card" key={title}>
                 <h3>{title}</h3>
@@ -52,9 +52,9 @@ export default function Sell() {
             ))}
           </div>
           <div className="disclaimer mt-3">
-            MinuteWay is an enquiry and discovery platform. Sellers own quotations, payments,
+            Mworigin is an enquiry and discovery platform. Sellers own quotations, payments,
             shipping, refunds and returns. We do not promise transaction protection for sales
-            completed outside MinuteWay.
+            completed outside Mworigin.
           </div>
         </div>
       </section>
