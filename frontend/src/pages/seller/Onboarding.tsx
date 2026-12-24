@@ -50,7 +50,7 @@ export default function SellerOnboarding() {
   return (
     <div className="container section" style={{ maxWidth: 860 }}>
       <div className="eyebrow">Seller onboarding</div>
-      <h1>Open your MinuteWay shop</h1>
+      <h1>Open your Mworigin shop</h1>
       <p>Create a public business profile. You can add products and verification documents next.</p>
       <form className="card card-lg stack" onSubmit={submit}>
         <div className="form-grid">
