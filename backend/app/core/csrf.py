@@ -10,6 +10,8 @@ SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 EXEMPT_PATHS = {
     "/api/v1/auth/login",
     "/api/v1/auth/register",
+    "/api/v1/auth/brand/register",
+    "/api/v1/auth/creator/register",
     "/api/v1/public/webhooks/instagram",
 }
 
