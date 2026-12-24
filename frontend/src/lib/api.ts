@@ -43,7 +43,8 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
   }
   if (payload && typeof payload === 'object' && typeof payload.csrf_token === 'string' && payload.csrf_token) {
     csrfToken = payload.csrf_token
-  }\n  if (!response.ok) {
+  }
+  if (!response.ok) {
     const error = payload?.error ?? {}
     throw new ApiError(
       response.status,
