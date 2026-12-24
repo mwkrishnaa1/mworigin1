@@ -15,6 +15,7 @@ interface Stats { sellers: number; verified_sellers: number; products: number; c
 
 export default function Home() {
   const { user } = useAuth()
+  const isCustomer = user?.role === 'customer' && user.account_type === 'customer'
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
   const featured = useApi<Featured>('/discovery/featured')
@@ -110,12 +111,12 @@ export default function Home() {
               <p>Look beyond unit price and compare the terms that affect the real order.</p>
               <span className="link">Read guide →</span>
             </Link>
-            <Link className="card card-hover resource-home-card" to="/resources/catalogue-checklist">
+            {!isCustomer ? (<Link className="card card-hover resource-home-card" to="/resources/catalogue-checklist">
               <span className="badge badge-teal">For sellers</span>
               <h3>Build a useful product catalogue</h3>
               <p>Help buyers understand specifications, availability and delivery before they enquire.</p>
               <span className="link">Read guide →</span>
-            </Link>
+            </Link>) : null}
             <Link className="card card-hover resource-home-card" to="/resources/creator-campaign-brief">
               <span className="badge badge-teal">For brands and creators</span>
               <h3>Write a useful campaign brief</h3>
@@ -185,7 +186,7 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="section">
+      {!isCustomer ? (<section className="section">
         <div className="container">
           <div className="card card-teal card-lg row-between">
             <div>
@@ -195,7 +196,7 @@ export default function Home() {
             <Link className="btn btn-amber" to="/sell">Open a shop</Link>
           </div>
         </div>
-      </section>
+      </section>) : null}
     </>
   )
 }
