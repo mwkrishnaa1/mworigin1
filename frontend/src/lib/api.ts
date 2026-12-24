@@ -1,4 +1,5 @@
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'\nlet csrfToken: string | null = null
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'
+let csrfToken: string | null = null
 
 export class ApiError extends Error {
   status: number
@@ -22,7 +23,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
   const headers: Record<string, string> = { Accept: 'application/json' }
   if (!isForm && body !== undefined) headers['Content-Type'] = 'application/json'
   if (!['GET', 'HEAD', 'OPTIONS'].includes(method)) {
-    const csrf = readCookie('mw_csrf')
+    const csrf = readCookie('mw_csrf') ?? csrfToken
     if (csrf) headers['X-CSRF-Token'] = csrf
   }
   const response = await fetch(`${BASE}${path}`, {
@@ -40,7 +41,9 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
       payload = text
     }
   }
-  if (payload && typeof payload === 'object' && typeof payload.csrf_token === 'string' && payload.csrf_token) {\n    csrfToken = payload.csrf_token\n  }\n  if (!response.ok) {
+  if (payload && typeof payload === 'object' && typeof payload.csrf_token === 'string' && payload.csrf_token) {
+    csrfToken = payload.csrf_token
+  }\n  if (!response.ok) {
     const error = payload?.error ?? {}
     throw new ApiError(
       response.status,
