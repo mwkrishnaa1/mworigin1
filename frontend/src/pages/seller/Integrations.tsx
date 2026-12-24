@@ -254,14 +254,14 @@ export default function SellerIntegrations() {
             {whatsappForm.mode === 'cloud_api' ? <div className="field"><label>WhatsApp Business Account ID (optional)</label><input value={whatsappForm.provider_waba_id} onChange={(event) => setWhatsappForm((current) => ({ ...current, provider_waba_id: event.target.value }))} /></div> : null}
             <button className="btn btn-primary btn-sm" disabled={busy} type="submit">Save WhatsApp connection</button>
             {whatsapp.data?.id ? <button className="btn btn-ghost btn-sm" type="button" onClick={() => void disconnectWhatsApp()}>Disable handoff</button> : null}
-            <div className="small muted">{whatsapp.data?.note || 'A WhatsApp link is a communication handoff. MinuteWay does not claim that a message was delivered.'}</div>
+            <div className="small muted">{whatsapp.data?.note || 'A WhatsApp link is a communication handoff. Mworigin does not claim that a message was delivered.'}</div>
           </form>
 
           <div className="card stack">
             <div>
               <h3 style={{ margin: 0 }}>Supplier checkout tracking</h3>
               <p className="small muted" style={{ margin: '0.35rem 0 0' }}>
-                When a buyer checks out on your website, MinuteWay adds a referral ID to the link. Send order events back
+                When a buyer checks out on your website, Mworigin adds a referral ID to the link. Send order events back
                 so buyers see your real order status.
               </p>
             </div>
