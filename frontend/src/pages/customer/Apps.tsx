@@ -10,10 +10,10 @@ export default function Apps() {
   return (
     <div className="container section">
       <div className="eyebrow">Extension ecosystem</div>
-      <h1 style={{ fontSize: '2.2rem' }}>MinuteWay App Marketplace</h1>
+      <h1 style={{ fontSize: '2.2rem' }}>Mworigin App Marketplace</h1>
       <p style={{ maxWidth: 720 }}>
         Approved apps can request scoped access to a seller's catalogue, enquiries and profile.
-        Every install is explicit, revocable and reviewed by MinuteWay.
+        Every install is explicit, revocable and reviewed by Mworigin.
       </p>
       <ErrorNote message={error} />
       {loading ? (
