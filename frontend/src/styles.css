@@ -66,9 +66,8 @@ small { color: var(--grey-500); }
 .header-inner { display: flex; align-items: center; gap: 1.5rem; height: 72px; }
 .brand { display: flex; align-items: center; gap: 0.65rem; font-weight: 800; font-size: 1.15rem; letter-spacing: -0.03em; }
 .brand-mark {
-  width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
-  background: linear-gradient(135deg, var(--green), var(--teal)); color: white; font-weight: 800;
-  box-shadow: 0 8px 18px rgba(37, 211, 102, 0.32);
+  width: 46px; height: 30px; flex: 0 0 auto; display: block; object-fit: contain;
+  border-radius: 0; background: transparent; box-shadow: none;
 }
 .brand small { display: block; font-size: 0.62rem; font-weight: 600; color: var(--grey-500); letter-spacing: 0.08em; text-transform: uppercase; }
 .main-nav { display: flex; gap: 1.25rem; align-items: center; margin-left: auto; }
@@ -535,13 +534,8 @@ h1, h2, h3, h4 { letter-spacing: 0; }
 .brand-mark { width: 36px; height: 36px; border-radius: 3px; background: linear-gradient(135deg, #e53238 0%, #0064d2 34%, #f5af02 67%, #86b817 100%); box-shadow: none; font-size: .8rem; }
 .brand-word { line-height: 1; }
 .brand-wordmark { display: inline-flex; align-items: baseline; font-weight: 800; letter-spacing: -.055em; }
-.brand-wordmark > span:nth-child(4n + 1) { color: #e53238; }
-.brand-wordmark > span:nth-child(4n + 2) { color: #0064d2; }
-.brand-wordmark > span:nth-child(4n + 3) { color: #f5af02; }
-.brand-wordmark > span:nth-child(4n) { color: #86b817; }
-.brand small { margin-top: .18rem; color: var(--grey-500); font-size: .56rem; }
-.brand-light .brand-wordmark > span { filter: brightness(1.08) saturate(1.05); }
-.brand-light small { color: #b9c9dd; }
+.brand-origin { color: var(--navy); font-size: 1.18rem; }
+.brand-light .brand-origin { color: #fff; }
 .im-search { flex: 1; max-width: 760px; display: flex; align-items: stretch; border: 2px solid var(--teal); border-radius: 3px; overflow: hidden; background: #fff; }
 .im-search > svg { align-self: center; margin-left: 10px; color: var(--grey-500); flex: none; }
 .im-search input { flex: 1; min-width: 0; border: 0; outline: 0; padding: 10px 12px; font-size: 14px; color: var(--ink); background: #fff; }
