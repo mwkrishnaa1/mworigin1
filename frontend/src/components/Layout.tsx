@@ -28,7 +28,7 @@ export function Logo({ light = false }: { light?: boolean }) {
 
 export function PublicLayout() {
   const { user, seller, logout } = useAuth()
-  const isCustomer = user?.role === 'customer' && user.account_type === 'customer'
+  const isCustomer = user?.role === 'customer'
   const basket = useBasket()
   const navigate = useNavigate()
   const [query, setQuery] = useState('')
