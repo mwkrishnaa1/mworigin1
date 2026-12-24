@@ -45,8 +45,8 @@ export function AboutPage() {
   return (
     <ContentPage
       path="/about"
-      title="About MinuteWay"
-      description="Learn how MinuteWay helps buyers discover local suppliers and helps businesses connect through catalogues and structured enquiries."
+      title="About Mworigin"
+      description="Learn how Mworigin helps buyers discover local suppliers and helps businesses connect through catalogues and structured enquiries."
       eyebrow="About us"
       lead="A clearer way to discover businesses, compare products and start a useful conversation."
     >
@@ -54,7 +54,7 @@ export function AboutPage() {
         <h2>Built around the first business conversation</h2>
         <p>
           Finding a supplier often begins with scattered listings, incomplete product details and repeated
-          questions. MinuteWay brings business profiles, catalogues and buyer enquiries together so people
+          questions. Mworigin brings business profiles, catalogues and buyer enquiries together so people
           can find relevant businesses and share what they need.
         </p>
         <p>
@@ -66,7 +66,7 @@ export function AboutPage() {
       <section className="content-card">
         <h2>Discovery is not a transaction guarantee</h2>
         <p>
-          MinuteWay helps people discover businesses and communicate with them. A seller confirms product
+          Mworigin helps people discover businesses and communicate with them. A seller confirms product
           availability, quotation, tax, payment, delivery and after-sales terms. Payments and fulfilment
           agreed directly with a seller remain between the buyer and that seller.
         </p>
@@ -84,8 +84,8 @@ export function HowItWorksPage() {
   return (
     <ContentPage
       path="/how-it-works"
-      title="How MinuteWay works"
-      description="See how buyers, sellers, brands and creators use MinuteWay's connected discovery and collaboration platform."
+      title="How Mworigin works"
+      description="See how buyers, sellers, brands and creators use Mworigin's connected discovery and collaboration platform."
       eyebrow="How it works"
       lead="A shared platform with distinct workspaces for discovery, commerce, brand marketing and creator collaboration."
     >
@@ -101,7 +101,7 @@ export function HowItWorksPage() {
       </section>
       <section className="content-card">
         <h2>For brands: organize marketing</h2>
-        <p>Use a separate Brand Platform experience to manage campaigns and creator invitations. When a brand has authorized access to a MinuteWay seller business, it can reference canonical product records instead of copying them.</p>
+        <p>Use a separate Brand Platform experience to manage campaigns and creator invitations. When a brand has authorized access to a Mworigin seller business, it can reference canonical product records instead of copying them.</p>
         <Link className="link" to="/brand/login">Visit the Brand Platform →</Link>
       </section>
       <section className="content-card">
@@ -117,8 +117,8 @@ export function ContactPage() {
   return (
     <ContentPage
       path="/contact"
-      title="Contact MinuteWay"
-      description="Contact MinuteWay about marketplace support, business accounts, brand campaigns, creator collaborations or privacy requests."
+      title="Contact Mworigin"
+      description="Contact Mworigin about marketplace support, business accounts, brand campaigns, creator collaborations or privacy requests."
       eyebrow="Contact"
       lead="Choose the right route for your question. Include the relevant listing or account reference, but never send passwords or payment credentials."
     >
@@ -157,7 +157,7 @@ export function ResourcesPage() {
       path="/resources"
       title="Business guides and resources"
       description="Practical guides for comparing supplier quotations, preparing product catalogues and planning creator collaborations."
-      eyebrow="MinuteWay resources"
+      eyebrow="Mworigin resources"
       lead="Straightforward checklists for better buying, clearer catalogues and more accountable collaborations."
     >
       <section className="resource-grid" aria-label="Guides">
@@ -190,8 +190,8 @@ export function GuidePage() {
       <ContentPage
         path="/resources"
         title="Business guides and resources"
-        description="Practical business guides from MinuteWay."
-        eyebrow="MinuteWay resources"
+        description="Practical business guides from Mworigin."
+        eyebrow="Mworigin resources"
         lead="The guide you requested could not be found."
       >
         <Link className="btn btn-primary" to="/resources">Browse all guides</Link>
@@ -227,7 +227,7 @@ export function GuidePage() {
           ))}
           <AdSlot placement="guideEnd" />
           <aside className="content-callout">
-            <strong>Continue with MinuteWay</strong>
+            <strong>Continue with Mworigin</strong>
             <p>Explore current businesses and catalogues, then confirm details directly with the seller.</p>
             <Link className="btn btn-primary" to="/discover">Browse the marketplace</Link>
           </aside>
@@ -243,7 +243,7 @@ export function GuidePage() {
             </nav>
           </div>
           <div className="content-card">
-            <h3>Explore MinuteWay</h3>
+            <h3>Explore Mworigin</h3>
             <p>Discover suppliers, products and local businesses.</p>
             <Link className="link" to="/discover">Start exploring →</Link>
           </div>
@@ -257,17 +257,17 @@ export function AdvertisingPage() {
   return (
     <ContentPage
       path="/advertising"
-      title="Advertising on MinuteWay"
-      description="Learn about MinuteWay brand campaigns, sponsored discovery and clearly labelled publisher advertising."
+      title="Advertising on Mworigin"
+      description="Learn about Mworigin brand campaigns, sponsored discovery and clearly labelled publisher advertising."
       eyebrow="Advertising"
       lead="Reach relevant business audiences with transparent campaigns and useful product information."
     >
       <section className="content-card">
-        <h2>MinuteWay Sponsored Marketplace</h2>
+        <h2>Mworigin Sponsored Marketplace</h2>
         <p>
           Verified sellers and seller-linked brands can request clearly labelled placements for existing
           products or business profiles. Campaigns and creatives are reviewed, and delivery is subject to
-          placement availability and reconciled campaign funding. MinuteWay does not collect online ad
+          placement availability and reconciled campaign funding. Mworigin does not collect online ad
           payments in this release.
         </p>
         <p>
@@ -281,7 +281,7 @@ export function AdvertisingPage() {
       <section className="content-card">
         <h2>Creator collaborations</h2>
         <p>
-          Brand creator campaigns, creator compensation, affiliate commissions and MinuteWay ad spend are
+          Brand creator campaigns, creator compensation, affiliate commissions and Mworigin ad spend are
           distinct records. A collaboration or creator promotion is not automatically a paid Marketplace
           ad placement.
         </p>
@@ -291,7 +291,7 @@ export function AdvertisingPage() {
         <p>
           Display ads are separate from brand campaigns. They are restricted to editorial resource guides
           and remain disabled unless a real publisher account, valid ad slots and consent requirements are
-          configured. MinuteWay does not claim Google AdSense approval.
+          configured. Mworigin does not claim Google AdSense approval.
         </p>
         <p>We do not place publisher ads in sign-in, checkout, seller storefront or private workspace flows.</p>
       </section>
@@ -304,16 +304,16 @@ export function PrivacyPage() {
     <ContentPage
       path="/privacy"
       title="Privacy policy"
-      description="MinuteWay privacy information covering account details, enquiries, business listings, security and your choices."
+      description="Mworigin privacy information covering account details, enquiries, business listings, security and your choices."
       eyebrow="Legal"
-      lead="This policy explains the information MinuteWay uses to provide discovery, account and business collaboration services."
+      lead="This policy explains the information Mworigin uses to provide discovery, account and business collaboration services."
     >
       <section className="content-card policy-copy">
         <p className="small muted">Last updated: December 21, 2026. Have this policy reviewed for your operating jurisdictions before launch.</p>
         <h2>Information you provide</h2>
-        <p>Depending on how you use MinuteWay, this can include account name, email address, phone number, business profile, product and catalogue details, enquiry messages, order information on a seller website, creator profile information, submitted content and support communications.</p>
+        <p>Depending on how you use Mworigin, this can include account name, email address, phone number, business profile, product and catalogue details, enquiry messages, order information on a seller website, creator profile information, submitted content and support communications.</p>
         <h2>Information generated by using the service</h2>
-        <p>MinuteWay processes service and security information such as authentication and session data, request details, records of actions needed to operate the platform, and interaction or campaign attribution data where those features are used. Do not submit sensitive personal information unless a feature specifically asks for it.</p>
+        <p>Mworigin processes service and security information such as authentication and session data, request details, records of actions needed to operate the platform, and interaction or campaign attribution data where those features are used. Do not submit sensitive personal information unless a feature specifically asks for it.</p>
         <h2>How information is used</h2>
         <ul>
           <li>To create and secure accounts, provide workspaces and operate marketplace features.</li>
@@ -323,13 +323,13 @@ export function PrivacyPage() {
           <li>To provide support, improve reliability and meet applicable legal obligations.</li>
         </ul>
         <h2>When information is shared</h2>
-        <p>When you send an enquiry, the relevant seller receives the information included in that enquiry so they can respond. Public profile and listing details are visible to visitors. Information may also be processed by hosting, storage, email or other service providers needed to operate MinuteWay, and disclosed when required by law or to protect the service and its users.</p>
+        <p>When you send an enquiry, the relevant seller receives the information included in that enquiry so they can respond. Public profile and listing details are visible to visitors. Information may also be processed by hosting, storage, email or other service providers needed to operate Mworigin, and disclosed when required by law or to protect the service and its users.</p>
         <h2>Cookies and advertising</h2>
         <p>Essential session and security mechanisms may be used for sign-in and request protection. Publisher advertising is not enabled by default. If advertising is configured later, required consent controls and a clear notice must be provided before applicable advertising technologies are activated.</p>
         <h2>Retention and your choices</h2>
         <p>Information is retained while needed to provide the service, resolve disputes, enforce agreements, meet legal obligations and protect platform security. You can contact us to request account access, correction or deletion, subject to identity checks and records we are required or permitted to retain.</p>
         <h2>Security and third-party services</h2>
-        <p>MinuteWay uses technical and organizational safeguards appropriate to the service, but no internet transmission or storage method can be guaranteed completely secure. Links to seller websites and external services are governed by those providers' own terms and privacy notices.</p>
+        <p>Mworigin uses technical and organizational safeguards appropriate to the service, but no internet transmission or storage method can be guaranteed completely secure. Links to seller websites and external services are governed by those providers' own terms and privacy notices.</p>
         <h2>Contact</h2>
         <p>Send privacy questions or requests to <a className="link" href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
       </section>
@@ -342,23 +342,23 @@ export function TermsPage() {
     <ContentPage
       path="/terms"
       title="Terms of use"
-      description="Terms for using MinuteWay marketplace discovery, seller accounts, advertising workspaces and creator collaboration features."
+      description="Terms for using Mworigin marketplace discovery, seller accounts, advertising workspaces and creator collaboration features."
       eyebrow="Legal"
-      lead="Use MinuteWay responsibly and confirm important product, payment and delivery terms directly with the business involved."
+      lead="Use Mworigin responsibly and confirm important product, payment and delivery terms directly with the business involved."
     >
       <section className="content-card policy-copy">
         <p className="small muted">Last updated: December 21, 2026. These terms require legal review before launch.</p>
-        <h2>MinuteWay's role</h2>
-        <p>MinuteWay provides online discovery, business profiles, catalogues, enquiries and related workspaces. Unless a specific seller website feature says otherwise, a marketplace listing or enquiry is not an order, purchase contract, payment or promise of delivery.</p>
+        <h2>Mworigin's role</h2>
+        <p>Mworigin provides online discovery, business profiles, catalogues, enquiries and related workspaces. Unless a specific seller website feature says otherwise, a marketplace listing or enquiry is not an order, purchase contract, payment or promise of delivery.</p>
         <h2>Seller and buyer responsibilities</h2>
         <p>Sellers are responsible for accurate business and product information, valid rights to published content, quotations, stock, applicable taxes, payment arrangements, fulfilment and after-sales obligations. Buyers should verify the seller, quotation, payment destination and delivery terms before paying or placing an order.</p>
-        <p>MinuteWay does not provide transaction protection for arrangements completed directly between a buyer and seller. A Seller's own MinuteWay website may support ordering features configured by that seller; the seller remains responsible for its sales and fulfilment.</p>
+        <p>Mworigin does not provide transaction protection for arrangements completed directly between a buyer and seller. A Seller's own Mworigin website may support ordering features configured by that seller; the seller remains responsible for its sales and fulfilment.</p>
         <h2>Accounts and acceptable use</h2>
         <p>Keep account details accurate, protect your credentials and promptly report suspected unauthorized use. Do not impersonate another person or business, misuse another user's information, interfere with the service, submit unlawful or misleading listings, or upload content you do not have the right to use.</p>
         <h2>Creator and campaign content</h2>
         <p>Creators and brands are responsible for agreeing on deliverables, disclosures, compensation, review, usage rights and campaign claims. Only submit material you have the right to publish. Do not make deceptive endorsements or unsupported product claims.</p>
         <h2>Moderation and availability</h2>
-        <p>MinuteWay may review, restrict or remove content or access where reasonably necessary for safety, law, platform integrity or these terms. Features may change or be unavailable during maintenance. We do not guarantee that any listing, campaign, creator metric or business profile is complete or error-free.</p>
+        <p>Mworigin may review, restrict or remove content or access where reasonably necessary for safety, law, platform integrity or these terms. Features may change or be unavailable during maintenance. We do not guarantee that any listing, campaign, creator metric or business profile is complete or error-free.</p>
         <h2>Contact</h2>
         <p>Questions about these terms can be sent to <a className="link" href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
       </section>
