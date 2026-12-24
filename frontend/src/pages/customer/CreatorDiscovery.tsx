@@ -18,7 +18,7 @@ export default function CreatorDiscovery() {
 
   return (
     <div className="container section">
-      <div className="breadcrumbs"><Link to="/">MinuteWay</Link> / Creator discovery</div>
+      <div className="breadcrumbs"><Link to="/">Mworigin</Link> / Creator discovery</div>
       <div className="page-head">
         <div><h1>Discover creators</h1><p>Browse profiles and content creators have chosen to make discoverable.</p></div>
         <Link className="btn btn-primary" to="/creator/login">Creator Platform</Link>
