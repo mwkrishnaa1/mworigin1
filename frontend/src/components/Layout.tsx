@@ -18,12 +18,9 @@ interface WorkspaceNotification {
 export function Logo({ light = false }: { light?: boolean }) {
   return (
     <Link to="/" className={light ? 'brand brand-light' : 'brand'}>
-      <span className="brand-mark">MW</span>
+      <img className="brand-mark" src="/mworigin-infinity.svg" alt="" aria-hidden="true" />
       <span className="brand-word">
-        <span className="brand-wordmark" aria-label="Mworigin">
-          <span>M</span><span>w</span><span>o</span><span>r</span><span>i</span><span>g</span><span>i</span><span>n</span>
-        </span>
-        <small>Discover. Connect. Trust.</small>
+        <span className="brand-wordmark brand-origin" aria-label="Origin">Origin</span>
       </span>
     </Link>
   )
