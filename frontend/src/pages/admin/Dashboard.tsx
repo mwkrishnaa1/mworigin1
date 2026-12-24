@@ -61,7 +61,7 @@ export default function AdminDashboard() {
           </div>
           <div>
             <div className="badge badge-amber">Supplier checkout</div>
-            <p className="small muted mt-1">MinuteWay creates a referral; the supplier takes payment on their own site.</p>
+            <p className="small muted mt-1">Mworigin creates a referral; the supplier takes payment on their own site.</p>
             <strong>{data?.external_referrals ?? 0} referrals</strong>
           </div>
         </div>
