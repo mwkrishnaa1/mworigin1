@@ -30,7 +30,7 @@ export default function CreatorDashboard() {
     <div className="container section">
       <div className="page-head">
         <div>
-          <div className="eyebrow">MinuteWay Creator</div>
+          <div className="eyebrow">Mworigin Creator</div>
           <h1>{profile.data ? `Welcome back, ${profile.data.display_name}` : 'Creator business overview'}</h1>
           <p>Manage opportunities, collaborations and earnings from one Creator Studio.</p>
         </div>
