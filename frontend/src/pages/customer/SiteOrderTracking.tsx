@@ -247,12 +247,12 @@ export default function SiteOrderTracking() {
             <h3 style={{ fontSize: '1rem' }}>Payment</h3>
             <div className="row-between"><span>Method</span><strong>{order.payment_method === 'cod' ? 'Cash on delivery' : 'Online'}</strong></div>
             <div className="row-between"><span>Status</span><strong>{titleCase(order.payment_status)}</strong></div>
-            <div className="disclaimer mt-2">This order is between you and the seller. MinuteWay provides the website and tracking tools.</div>
+            <div className="disclaimer mt-2">This order is between you and the seller. Mworigin provides the website and tracking tools.</div>
           </div>
           <div className="card">
             <h3 style={{ fontSize: '1rem' }}>Invoice and support</h3>
             <a className="btn btn-ghost btn-block" href={`/api/v1/public/orders/${order.public_token}/invoice`} target="_blank" rel="noreferrer">View invoice</a>
-            <a className="link small" style={{ display: 'block', marginTop: 8 }} href={`mailto:support@minuteway.dev?subject=${encodeURIComponent(`Help with order ${order.number}`)}`}>Need help? Contact MinuteWay support →</a>
+            <a className="link small" style={{ display: 'block', marginTop: 8 }} href="/contact">Need help? Contact Mworigin support →</a>
             <p className="small muted" style={{ marginTop: 8 }}>The invoice shows the seller, items, payment status and courier. Print it or save it as PDF.</p>
           </div>
         </aside>
