@@ -199,7 +199,7 @@ export default function Requirements() {
               <span>4. Accept one quote and continue directly with that seller.</span>
             </div>
           </div>
-          <div className="disclaimer">MinuteWay does not collect payment for marketplace requirements. Confirm price, tax, delivery and payment terms directly with the seller.</div>
+          <div className="disclaimer">Mworigin does not collect payment for marketplace requirements. Confirm price, tax, delivery and payment terms directly with the seller.</div>
         </aside>
       </div>
     </div>
