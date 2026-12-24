@@ -109,7 +109,7 @@ export default function SellerOrders() {
       <div className="row-between mb-2">
         <div>
           <h1 style={{ marginBottom: 4 }}>Orders</h1>
-          <p className="muted">Orders placed on your MinuteWay website or handed off from an enquiry. The website admin page shows the same website orders.</p>
+          <p className="muted">Orders placed on your Mworigin website or handed off from an enquiry. The website admin page shows the same website orders.</p>
         </div>
         {website?.status === 'published' ? (
           <a className="btn btn-ghost" href={`/site/${website.slug}/admin`} target="_blank" rel="noreferrer">Website admin</a>
