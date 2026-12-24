@@ -62,7 +62,7 @@ export default function SiteLogin() {
   if (error || !data) return <div className="container section"><ErrorNote message={error ?? 'Website not found'} /></div>
 
   const { website, seller } = data
-  const primary = website.theme?.primary_color || '#143c6b'
+  const primary = website.theme?.primary_color || '#0064d2'
 
   if (user) {
     return (
