@@ -201,10 +201,10 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
   const whatsappExt = extensions.find((item) => item.kind === 'whatsapp')
   const verifyLabel = productTrust?.config?.button_label || 'Verify authenticity'
   const trustLabel = headerTrust?.title || trust_badge?.label || 'Trust identity verified'
-  const theme = website.theme || { primary_color: '#0064d2', accent_color: '#f5af02', background_color: '#f4f4f4' }
+  const theme = website.theme || { primary_color: '#0064d2', accent_color: '#f5af02', background_color: '#f7f8fa' }
   const primary = theme.primary_color || '#0064d2'
   const accent = theme.accent_color || '#f5af02'
-  const background = theme.background_color || '#f4f4f4'
+  const background = theme.background_color || '#f7f8fa'
   const headline = website.homepage?.headline || website.name
   const subheadline = website.homepage?.subheadline || website.description || seller.description
   const about = website.homepage?.about || seller.description
