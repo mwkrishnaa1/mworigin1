@@ -89,11 +89,11 @@ export default function BrandAuth({ initialMode = 'login' }: { initialMode?: 'lo
     <div className="container section" style={{ maxWidth: 1040 }}>
       <div className="split">
         <div className="card card-lg">
-          <div className="eyebrow">MinuteWay Brand Platform</div>
+          <div className="eyebrow">Mworigin Brand Platform</div>
           <h1>{mode === 'login' ? 'Welcome back' : 'Set up your brand workspace'}</h1>
           <p className="muted">
             Advertise, discover creators and manage promotions from a dedicated workspace.
-            Use your existing MinuteWay account when you already have one.
+            Use your existing Mworigin account when you already have one.
           </p>
           {user && mode === 'login' && (user.account_type === 'brand' || seller) ? (
             <div className="stack">
@@ -108,7 +108,7 @@ export default function BrandAuth({ initialMode = 'login' }: { initialMode?: 'lo
             </div>
           ) : user && mode === 'login' ? (
             <div className="stack">
-              <p>You are signed in as {user.email}. Register a Brand workspace on this MinuteWay identity.</p>
+              <p>You are signed in as {user.email}. Register a Brand workspace on this Mworigin identity.</p>
               <button className="btn btn-primary" onClick={() => setMode('register')}>Set up a Brand workspace</button>
               <button className="btn btn-ghost" onClick={() => void logout().then(() => navigate('/brand/login', { replace: true }))}>Sign out to use another account</button>
             </div>
@@ -150,7 +150,7 @@ export default function BrandAuth({ initialMode = 'login' }: { initialMode?: 'lo
                 {mode === 'login' ? (
                   <>Need a brand workspace? <button type="button" className="link" onClick={() => setMode('register')}>Register your business</button></>
                 ) : (
-                  <>Already have a MinuteWay account? <button type="button" className="link" onClick={() => setMode('login')}>Sign in first</button></>
+                  <>Already have a Mworigin account? <button type="button" className="link" onClick={() => setMode('login')}>Sign in first</button></>
                 )}
               </div>
               {mode === 'login' ? <Link className="link center" to="/auth/recover">Forgot password?</Link> : null}

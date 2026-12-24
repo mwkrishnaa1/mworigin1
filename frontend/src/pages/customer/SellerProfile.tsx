@@ -60,7 +60,7 @@ export default function SellerProfile() {
                 <span>·</span>
                 <span>{seller.city}{seller.state ? `, ${seller.state}` : ''}</span>
                 <span>·</span>
-                <span>On MinuteWay since {formatDate(seller.created_at)}</span>
+                <span>On Mworigin since {formatDate(seller.created_at)}</span>
               </div>
               <VerifiedBadge seller={seller} />
             </div>
@@ -74,7 +74,7 @@ export default function SellerProfile() {
             {whatsapp ? (
               <a
                 className="btn btn-primary"
-                href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello ${seller.business_name}, I found your business on MinuteWay.`)}`}
+                href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hello ${seller.business_name}, I found your business on Mworigin.`)}`}
                 target="_blank"
                 rel="noreferrer"
               >

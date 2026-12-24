@@ -231,7 +231,7 @@ export default function Discover() {
               <div className="small muted mt-1">Filter by manufacturer, distributor, wholesaler, retailer, artisan or service provider.</div>
             </div>
           )}
-          <div className="disclaimer">Enquiries are free. MinuteWay does not collect payment or guarantee a transaction.</div>
+          <div className="disclaimer">Enquiries are free. Mworigin does not collect payment or guarantee a transaction.</div>
         </aside>
       </div>
     </div>

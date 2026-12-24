@@ -1,30 +1,30 @@
 :root {
   --ink: #212121;
-  --navy: #143c6b;
-  --navy-800: #1f4e8c;
-  --navy-700: #2a5a99;
-  --teal: #f26522;
-  --teal-dark: #d9541a;
-  --teal-soft: #fff1e8;
-  --warm-white: #f4f4f4;
-  --light: #f4f4f4;
+  --navy: #202124;
+  --navy-800: #343a40;
+  --navy-700: #495057;
+  --teal: #0064d2;
+  --teal-dark: #004da8;
+  --teal-soft: #eaf2ff;
+  --warm-white: #f7f8fa;
+  --light: #f7f8fa;
   --light-grey: #e0e0e0;
   --grey-500: #777777;
   --grey-600: #555555;
-  --amber: #ff9f00;
-  --amber-soft: #fff4d6;
-  --red: #e31e24;
+  --amber: #f5af02;
+  --amber-soft: #fff7df;
+  --red: #e53238;
   --red-soft: #fdecec;
   --green: #1a7f37;
   --green-soft: #e8f5ec;
   --white: #ffffff;
-  --radius-sm: 3px;
-  --radius: 6px;
-  --radius-lg: 8px;
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 14px;
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
   --shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.12);
-  --font: Arial, 'Helvetica Neue', Helvetica, sans-serif;
+  --font: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 * { box-sizing: border-box; }
 html, body, #root { min-height: 100%; }
@@ -532,12 +532,15 @@ h1, h2, h3, h4 { letter-spacing: 0; }
 .im-top-links a:hover { opacity: 1; text-decoration: underline; }
 .im-header-main { display: flex; align-items: center; gap: 1.25rem; min-height: 76px; }
 .brand { gap: .55rem; font-size: 1.35rem; letter-spacing: -.02em; }
-.brand-mark { width: 36px; height: 36px; border-radius: 3px; background: var(--teal); box-shadow: none; font-size: .8rem; }
-.brand-word { color: #e31e24; line-height: 1; }
-.brand-word > span { color: var(--navy); }
+.brand-mark { width: 36px; height: 36px; border-radius: 3px; background: linear-gradient(135deg, #e53238 0%, #0064d2 34%, #f5af02 67%, #86b817 100%); box-shadow: none; font-size: .8rem; }
+.brand-word { line-height: 1; }
+.brand-wordmark { display: inline-flex; align-items: baseline; font-weight: 800; letter-spacing: -.055em; }
+.brand-wordmark > span:nth-child(4n + 1) { color: #e53238; }
+.brand-wordmark > span:nth-child(4n + 2) { color: #0064d2; }
+.brand-wordmark > span:nth-child(4n + 3) { color: #f5af02; }
+.brand-wordmark > span:nth-child(4n) { color: #86b817; }
 .brand small { margin-top: .18rem; color: var(--grey-500); font-size: .56rem; }
-.brand-light .brand-word, .brand-light .brand-word > span { color: #fff; }
-.brand-light .brand-word > span { color: #ffb27a; }
+.brand-light .brand-wordmark > span { filter: brightness(1.08) saturate(1.05); }
 .brand-light small { color: #b9c9dd; }
 .im-search { flex: 1; max-width: 760px; display: flex; align-items: stretch; border: 2px solid var(--teal); border-radius: 3px; overflow: hidden; background: #fff; }
 .im-search > svg { align-self: center; margin-left: 10px; color: var(--grey-500); flex: none; }
@@ -994,3 +997,23 @@ h1, h2, h3, h4 { letter-spacing: 0; }
   .footer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .footer-grid > div:first-child { grid-column: 1 / -1; }
 }
+
+
+/* Mworigin brand system: eBay-inspired four-colour identity */
+:root {
+  --brand-red: #e53238;
+  --brand-blue: #0064d2;
+  --brand-yellow: #f5af02;
+  --brand-green: #86b817;
+}
+.brand-mark { border-radius: 8px !important; background: linear-gradient(135deg, var(--brand-red) 0%, var(--brand-blue) 34%, var(--brand-yellow) 67%, var(--brand-green) 100%) !important; box-shadow: 0 5px 14px rgba(0, 100, 210, .16) !important; }
+.brand-wordmark { display: inline-flex; align-items: baseline; font-weight: 850; letter-spacing: -.055em; }
+.brand-wordmark > span:nth-child(4n + 1) { color: var(--brand-red); }
+.brand-wordmark > span:nth-child(4n + 2) { color: var(--brand-blue); }
+.brand-wordmark > span:nth-child(4n + 3) { color: var(--brand-yellow); }
+.brand-wordmark > span:nth-child(4n) { color: var(--brand-green); }
+.brand-light .brand-wordmark > span { filter: brightness(1.12) saturate(1.05); }
+.btn-primary { background: var(--brand-blue); }
+.btn-primary:hover { background: #004da8; }
+.hero::before { background: radial-gradient(circle, rgba(0, 100, 210, .12), transparent 65%); }
+.card-teal { background: linear-gradient(120deg, #202124 0%, #0064d2 72%, #86b817 100%); }

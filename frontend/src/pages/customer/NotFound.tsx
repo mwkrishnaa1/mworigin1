@@ -7,7 +7,7 @@ export default function NotFound() {
         <strong>Page not found</strong>
         The page you are looking for does not exist.
         <div className="mt-2">
-          <Link className="btn btn-primary" to="/">Back to MinuteWay</Link>
+          <Link className="btn btn-primary" to="/">Back to Mworigin</Link>
         </div>
       </div>
     </div>

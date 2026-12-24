@@ -11,7 +11,7 @@ export default function PublicSite() {
 
   useEffect(() => {
     if (!data) return
-    document.title = data.website.seo?.title || `${data.website.name} · MinuteWay`
+    document.title = data.website.seo?.title || `${data.website.name} · Mworigin`
     const description = data.website.seo?.description || data.website.description
     if (description) {
       let meta = document.querySelector('meta[name="description"]')

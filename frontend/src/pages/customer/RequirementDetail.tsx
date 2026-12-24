@@ -29,7 +29,7 @@ export default function RequirementDetail() {
   function shareRequirement() {
     if (!data) return
     const url = `${window.location.origin}/account/requirements/${data.id}`
-    const text = `MinuteWay requirement ${data.number}: ${data.title}. Compare quotes here: ${url}`
+    const text = `Mworigin requirement ${data.number}: ${data.title}. Compare quotes here: ${url}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noreferrer')
   }
 
@@ -180,7 +180,7 @@ export default function RequirementDetail() {
           <div className="card">
             <h3 style={{ fontSize: '1rem' }}>What happens next?</h3>
             <p className="small muted">
-              Accepting a quote marks it as selected and closes the other quotes. MinuteWay does not
+              Accepting a quote marks it as selected and closes the other quotes. Mworigin does not
               collect payment. Confirm tax, delivery and payment terms directly with the seller.
             </p>
           </div>

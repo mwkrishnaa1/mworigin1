@@ -178,7 +178,7 @@ export default function SiteCheckout() {
       {!website.website.accept_orders ? (
         <div className="alert alert-warning mb-2">This seller has not enabled orders on this website yet.</div>
       ) : null}
-      {handoff ? <div className="alert alert-info mb-2">Items from your MinuteWay enquiry are pre-filled below.</div> : null}
+      {handoff ? <div className="alert alert-info mb-2">Items from your Mworigin enquiry are pre-filled below.</div> : null}
       {!user ? (
         <div className="alert alert-info mb-2">
           You are checking out as a guest. <Link to={`/site/${slug}/login?next=${encodeURIComponent(`${location.pathname}${location.search}`)}`}>Sign in</Link> to keep this order in your account.
@@ -252,7 +252,7 @@ export default function SiteCheckout() {
           <button className="btn btn-primary mt-2" disabled={busy || !lines.length || !website.website.accept_orders} style={{ width: '100%' }}>
             {busy ? 'Placing order…' : 'Place order'}
           </button>
-          <p className="small muted mt-1">You will get an order number and tracking link. No MinuteWay marketplace checkout is involved.</p>
+          <p className="small muted mt-1">You will get an order number and tracking link. No Mworigin marketplace checkout is involved.</p>
         </aside>
       </form>
     </div>

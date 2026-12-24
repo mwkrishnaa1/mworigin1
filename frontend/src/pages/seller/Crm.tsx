@@ -92,7 +92,7 @@ export function SellerCrm() {
   return (
     <div className="studio-page">
       <div className="page-head">
-        <div><div className="eyebrow">Seller CRM</div><h1>Inbox & CRM</h1><p>Enquiries and conversations currently captured through MinuteWay.</p></div>
+        <div><div className="eyebrow">Seller CRM</div><h1>Inbox & CRM</h1><p>Enquiries and conversations currently captured through Mworigin.</p></div>
       </div>
       <div className="studio-toolbar">
         <input className="studio-search" value={q} onChange={(event) => setQ(event.target.value)} placeholder="Search buyer, phone or enquiry" />
@@ -420,7 +420,7 @@ export function SellerAiAssistant() {
           <label className="field">Business question
             <textarea value={question} onChange={(event) => setQuestion(event.target.value)} placeholder="Which products need stock attention? How many open enquiries do I have?" />
           </label>
-          <button className="btn btn-primary" disabled={busy || question.trim().length < 3}>{busy ? 'Analyzing…' : 'Ask MinuteWay'}</button>
+          <button className="btn btn-primary" disabled={busy || question.trim().length < 3}>{busy ? 'Analyzing…' : 'Ask Mworigin'}</button>
         </form>
         <ErrorNote message={error} />
         {answer ? (

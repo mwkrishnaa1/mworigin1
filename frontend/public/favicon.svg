@@ -1,5 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="8" fill="#143c6b"/>
-  <path d="M12 47V18h7l13 16 13-16h7v29h-8V31L32 45 20 31v16z" fill="#fff"/>
-  <path d="M52 47V18h-7" fill="none" stroke="#f26522" stroke-linecap="round" stroke-width="4"/>
+  <rect width="64" height="64" rx="10" fill="#ffffff"/>
+  <defs>
+    <linearGradient id="mw" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e53238"/>
+      <stop offset=".34" stop-color="#0064d2"/>
+      <stop offset=".67" stop-color="#f5af02"/>
+      <stop offset="1" stop-color="#86b817"/>
+    </linearGradient>
+  </defs>
+  <path d="M8 47V17h7l9 12 8-12h7v30h-8V30l-7 10-8-10v17z" fill="url(#mw)"/>
+  <path d="M38 17h7l7 19 7-19h7L54 47h-5z" fill="url(#mw)"/>
 </svg>

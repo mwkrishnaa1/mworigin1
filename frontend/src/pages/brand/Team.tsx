@@ -49,7 +49,7 @@ export default function BrandTeam() {
   return (
     <div className="container section">
       <div className="page-head">
-        <div><h1>Brand team</h1><p>Invite MinuteWay users and control workspace roles.</p></div>
+        <div><h1>Brand team</h1><p>Invite Mworigin users and control workspace roles.</p></div>
       </div>
       <ErrorNote message={errorMessage || accounts.error || members.error || invitations.error} />
       {message ? <div className="alert alert-info mb-2">{message}</div> : null}
@@ -83,7 +83,7 @@ export default function BrandTeam() {
 
           <div className="card mb-2">
             <h2>Invite a team member</h2>
-            <p className="small muted">The person must already have a MinuteWay account. Invitations are delivered in the workspace notification panel.</p>
+            <p className="small muted">The person must already have a Mworigin account. Invitations are delivered in the workspace notification panel.</p>
             <form className="row" onSubmit={inviteMember}>
               <input required type="email" placeholder="name@example.com" value={email} onChange={(event) => setEmail(event.target.value)} />
               <select value={role} onChange={(event) => setRole(event.target.value)}>

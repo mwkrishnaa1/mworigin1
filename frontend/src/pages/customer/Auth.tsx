@@ -147,7 +147,7 @@ export default function Auth() {
             </button>
             <div className="small muted center">
               {mode === 'login' ? (
-                <>New to MinuteWay? <button type="button" className="link" onClick={() => setMode('register')}>Create an account</button></>
+                <>New to Mworigin? <button type="button" className="link" onClick={() => setMode('register')}>Create an account</button></>
               ) : (
                 <>Already have an account? <button type="button" className="link" onClick={() => setMode('login')}>Sign in</button></>
               )}
@@ -156,14 +156,14 @@ export default function Auth() {
           </form>
         </div>
         <div className="card card-dark card-lg">
-          <div className="eyebrow" style={{ color: '#ffb27a' }}>Why MinuteWay</div>
+          <div className="eyebrow" style={{ color: '#ffb27a' }}>Why Mworigin</div>
           <h2 style={{ color: 'white' }}>One account. Every business conversation.</h2>
           <div className="stack mt-2">
             {[
               ['Structured enquiries', 'Quantities, variants and price snapshots are preserved.'],
               ['Seller-only visibility', 'Each seller sees only their own enquiry.'],
               ['Trust signals', 'Verification, response history and moderation records.'],
-              ['No payment risk', 'MinuteWay never collects payment or forces checkout.'],
+              ['No payment risk', 'Mworigin never collects payment or forces checkout.'],
             ].map(([title, body]) => (
               <div key={title}>
                 <div style={{ fontWeight: 750, color: 'white' }}>{title}</div>

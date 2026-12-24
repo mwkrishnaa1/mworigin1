@@ -188,7 +188,7 @@ export default function CreatorCollaboration() {
 
   return (
     <div className="container section">
-      <div className="breadcrumbs"><Link to="/">MinuteWay</Link> / Creator workspace</div>
+      <div className="breadcrumbs"><Link to="/">Mworigin</Link> / Creator workspace</div>
       <div className="page-head">
         <div><h1>Creator workspace</h1><p>Manage your profile, social content and brand partnerships.</p></div>
       </div>
@@ -230,7 +230,7 @@ export default function CreatorCollaboration() {
       {profile.data ? <>
         <div className="card mb-2">
           <h2>Posts, Reels and Stories</h2>
-          <p className="small muted">Link submissions stay private until admin review. A Story's 24-hour public window starts after approval. Upload native media from the Creator home feed; MinuteWay does not scrape social platforms.</p>
+          <p className="small muted">Link submissions stay private until admin review. A Story's 24-hour public window starts after approval. Upload native media from the Creator home feed; Mworigin does not scrape social platforms.</p>
           <form className="stack" onSubmit={(event) => void submitPost(event)}>
             <label className="field">Content type
               <select value={postDraft.content_type} onChange={(event) => setPostDraft({ ...postDraft, content_type: event.target.value })}>

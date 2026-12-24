@@ -98,7 +98,7 @@ export default function ProductDetail() {
       if (product!.checkout_available) {
         return {
           from: 'bot',
-          text: `Use the Buy from Supplier button. MinuteWay creates a referral, then ${seller?.business_name || 'the supplier'} handles checkout, payment, packing and delivery on their own website.`,
+          text: `Use the Buy from Supplier button. Mworigin creates a referral, then ${seller?.business_name || 'the supplier'} handles checkout, payment, packing and delivery on their own website.`,
         }
       }
       return { from: 'bot', text: 'This seller has not enabled online checkout yet. Send an enquiry and they will confirm price, stock and delivery.' }
@@ -111,7 +111,7 @@ export default function ProductDetail() {
         return {
           from: 'bot',
           text: `Chat with ${seller?.business_name || 'the seller'} on WhatsApp at ${waNumber}.`,
-          href: `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hello, I am asking about "${product!.name}" on MinuteWay.`)}`,
+          href: `https://wa.me/${waNumber}?text=${encodeURIComponent(`Hello, I am asking about "${product!.name}" on Mworigin.`)}`,
           hrefLabel: 'Open WhatsApp',
         }
       }
@@ -124,7 +124,7 @@ export default function ProductDetail() {
       return { from: 'bot', text: 'After the seller ships, the order tracking page shows the courier name, tracking number and tracking link. When the seller marks the package ready, their package photos also appear there.' }
     }
     if (text.includes('pay') || text.includes('cod') || text.includes('online')) {
-      return { from: 'bot', text: 'Payment happens on the seller’s own website, not on MinuteWay. The checkout shows whether the seller accepts COD or online payment. MinuteWay does not collect the money.' }
+      return { from: 'bot', text: 'Payment happens on the seller’s own website, not on Mworigin. The checkout shows whether the seller accepts COD or online payment. Mworigin does not collect the money.' }
     }
     if (text.includes('price') || text.includes('cost') || text.includes('rate') || text.includes('moq')) {
       return { from: 'bot', text: `${product!.name} is listed at ${formatINR(price)} per ${product!.unit}. Minimum order quantity is ${moq}. Confirm the final price with the seller.` }
@@ -196,7 +196,7 @@ export default function ProductDetail() {
                 />
               ) : (
                 <div style={{ height: '100%', display: 'grid', placeItems: 'center', fontSize: '2rem', color: '#94a3b8', fontWeight: 800 }}>
-                  MINUTEWAY
+                  MWORIGIN
                 </div>
               )}
             </div>
@@ -243,7 +243,7 @@ export default function ProductDetail() {
               <div className="stack">
                 {product.promotions.map((promotion) => (
                   <div className="row-between" key={promotion.id}>
-                    <div><strong>{promotion.creator_name}</strong><div className="small muted">MinuteWay creator · {promotion.platform}</div></div>
+                    <div><strong>{promotion.creator_name}</strong><div className="small muted">Mworigin creator · {promotion.platform}</div></div>
                     <a className="btn btn-ghost btn-sm" href={promotion.content_url} target="_blank" rel="noreferrer">View promotional content</a>
                   </div>
                 ))}
@@ -378,8 +378,8 @@ export default function ProductDetail() {
                     </button>
                     <div className="small muted mt-1">
                       {product.checkout_mode === 'external'
-                        ? 'You will complete checkout and payment on the supplier’s website. MinuteWay only tracks the referral.'
-                        : 'You will complete checkout on the seller’s MinuteWay website.'}
+                        ? 'You will complete checkout and payment on the supplier’s website. Mworigin only tracks the referral.'
+                        : 'You will complete checkout on the seller’s Mworigin website.'}
                     </div>
                   </>
                 ) : null}
@@ -399,7 +399,7 @@ export default function ProductDetail() {
                   <a
                     className="btn btn-ghost btn-block mt-1"
                     href={`https://wa.me/${waNumber}?text=${encodeURIComponent(
-                      `Hello ${seller?.business_name || 'there'}, I found "${product.name}" on MinuteWay. Is it available?`,
+                      `Hello ${seller?.business_name || 'there'}, I found "${product.name}" on Mworigin. Is it available?`,
                     )}`}
                     target="_blank"
                     rel="noreferrer"
@@ -413,7 +413,7 @@ export default function ProductDetail() {
                     <strong>Redirected to supplier</strong>
                     <div className="small mt-1">
                       Referral {checkout.referral_code} created. Payment and order confirmation happen on{' '}
-                      {checkout.seller_name || 'the supplier'}’s website. MinuteWay has not received payment.
+                      {checkout.seller_name || 'the supplier'}’s website. Mworigin has not received payment.
                     </div>
                     <div className="row mt-2">
                       <a className="btn btn-primary btn-sm" href={checkout.redirect_url} target="_blank" rel="noreferrer">
@@ -426,13 +426,13 @@ export default function ProductDetail() {
               </>
             )}
             <div className="small muted mt-2">
-              No payment is collected by MinuteWay. The seller confirms the final quotation.
+              No payment is collected by Mworigin. The seller confirms the final quotation.
             </div>
           </div>
 
           <div className="card">
             <div className="row-between">
-              <h3 style={{ margin: 0 }}>MinuteWay assistant</h3>
+              <h3 style={{ margin: 0 }}>Mworigin assistant</h3>
               <span className="badge badge-teal">Bot</span>
             </div>
             <p className="small muted mt-1">

@@ -35,7 +35,7 @@ export default function PasswordReset({ confirm = false }: { confirm?: boolean }
   return (
     <div className="container section" style={{ maxWidth: 560 }}>
       <div className="card card-lg">
-        <div className="eyebrow">MinuteWay account security</div>
+        <div className="eyebrow">Mworigin account security</div>
         <h1>{confirm ? 'Choose a new password' : 'Recover your password'}</h1>
         <p className="muted">{confirm
           ? 'Reset links expire after 30 minutes and can only be used once.'

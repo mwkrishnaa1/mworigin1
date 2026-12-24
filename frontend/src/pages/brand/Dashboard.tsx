@@ -28,7 +28,7 @@ export default function BrandDashboard() {
     <div className="container section">
       <div className="page-head">
         <div>
-          <div className="eyebrow">MinuteWay Brand</div>
+          <div className="eyebrow">Mworigin Brand</div>
           <h1>{account ? `Good to see you, ${account.name}` : 'Brand growth overview'}</h1>
           <p>Campaigns, creators and collaboration activity from your verified Brand workspace.</p>
         </div>

@@ -124,7 +124,7 @@ export default function SellerWebsitePage() {
       return null
     }
     if (form.mode === 'external' && !form.external_url.trim()) {
-      setActionError('Add the external website URL, or switch to a MinuteWay website')
+      setActionError('Add the external website URL, or switch to a Mworigin website')
       return null
     }
     const body = payloadFrom(form)
@@ -158,7 +158,7 @@ export default function SellerWebsitePage() {
       if (!saved) return
       await api.post('/seller/website/publish')
       await reload()
-      setMessage('Website published. Buyers can now visit your MinuteWay website.')
+      setMessage('Website published. Buyers can now visit your Mworigin website.')
     } catch (err) {
       setActionError(err instanceof Error ? err.message : 'Could not publish website')
     } finally {
@@ -269,12 +269,12 @@ export default function SellerWebsitePage() {
           <div className="form-grid">
             <div className="field full"><label>Website name</label><input required value={form.name} onChange={(event) => update('name', event.target.value)} placeholder="Weave Craft Studio" /></div>
             <div className="field"><label>Website address</label><input required value={form.slug} onChange={(event) => update('slug', event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-'))} placeholder="weave-craft" /><div className="small muted">/site/{form.slug || 'your-shop'}</div></div>
-            <div className="field"><label>Website type</label><select value={form.mode} onChange={(event) => update('mode', event.target.value as WebsiteForm['mode'])}><option value="minuteway">Build a free MinuteWay website</option><option value="external">I already have a website</option></select></div>
+            <div className="field"><label>Website type</label><select value={form.mode} onChange={(event) => update('mode', event.target.value as WebsiteForm['mode'])}><option value="minuteway">Build a free Mworigin website</option><option value="external">I already have a website</option></select></div>
             {form.mode === 'external' ? <div className="field full"><label>Existing website URL</label><input value={form.external_url} onChange={(event) => update('external_url', event.target.value)} placeholder="https://" /></div> : null}
             <div className="field full">
               <label>External checkout link (optional)</label>
               <input value={form.checkout_url} onChange={(event) => update('checkout_url', event.target.value)} placeholder="https://your-store.com/checkout" />
-              <div className="small muted">Buy buttons open this link with a MinuteWay referral ID. Leave empty to use MinuteWay checkout when website orders are enabled. Send order events to the tracking API so buyers see the synced status.</div>
+              <div className="small muted">Buy buttons open this link with a Mworigin referral ID. Leave empty to use Mworigin checkout when website orders are enabled. Send order events to the tracking API so buyers see the synced status.</div>
             </div>
             <div className="field"><label>Checkout button label</label><input value={form.checkout_label} onChange={(event) => update('checkout_label', event.target.value)} placeholder="Buy on seller website" /></div>
             <div className="field"><label>Buyer reviews</label><select value={form.show_reviews ? 'yes' : 'no'} onChange={(event) => update('show_reviews', event.target.value === 'yes')}><option value="yes">Show reviews and feedback</option><option value="no">Hide reviews</option></select></div>
@@ -285,7 +285,7 @@ export default function SellerWebsitePage() {
                   <option value="no">Enquiries only — no cart or checkout</option>
                   <option value="yes">Accept orders — show cart and checkout on this website</option>
                 </select>
-                <div className="small muted">The MinuteWay marketplace stays enquiry-only. Orders happen on this seller website.</div>
+                <div className="small muted">The Mworigin marketplace stays enquiry-only. Orders happen on this seller website.</div>
               </div>
             ) : null}
             {form.mode === 'minuteway' && form.accept_orders ? (
@@ -323,7 +323,7 @@ export default function SellerWebsitePage() {
             <div className="field"><label>Accent colour</label><input type="color" value={form.accent_color} onChange={(event) => update('accent_color', event.target.value)} /></div>
             <div className="field"><label>Page background</label><input type="color" value={form.background_color} onChange={(event) => update('background_color', event.target.value)} /></div>
             <div className="field"><label>SEO title</label><input value={form.seo_title} onChange={(event) => update('seo_title', event.target.value)} placeholder="Weave Craft Studio · Handmade textiles" /></div>
-            <div className="field full"><label>SEO description</label><textarea value={form.seo_description} onChange={(event) => update('seo_description', event.target.value)} placeholder="Browse handmade textiles from Weave Craft Studio on MinuteWay." /></div>
+            <div className="field full"><label>SEO description</label><textarea value={form.seo_description} onChange={(event) => update('seo_description', event.target.value)} placeholder="Browse handmade textiles from Weave Craft Studio on Mworigin." /></div>
           </div>
 
           <div className="row">
@@ -424,7 +424,7 @@ export default function SellerWebsitePage() {
               <li>Active products with prices and MOQ.</li>
               <li>Buyer reviews and site safety checks.</li>
               <li>A chatbot that helps buyers purchase or track orders.</li>
-              <li>Checkout on your own link, or MinuteWay checkout when enabled.</li>
+              <li>Checkout on your own link, or Mworigin checkout when enabled.</li>
               <li>Installed apps add catalogue, enquiry or webhook capabilities.</li>
             </ul>
           </div>

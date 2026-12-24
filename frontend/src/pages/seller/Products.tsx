@@ -78,7 +78,7 @@ export default function SellerProducts() {
         </div>
       ) : (
         <EmptyState title="No products yet" action={<Link className="btn btn-primary" to="/seller/products/new">Add your first product</Link>}>
-          Publish a product to appear in MinuteWay discovery.
+          Publish a product to appear in Mworigin discovery.
         </EmptyState>
       )}
     </>

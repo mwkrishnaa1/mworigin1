@@ -65,7 +65,7 @@ export default function MyOrders() {
         </div>
       ) : (
         <EmptyState title="No orders yet" action={<Link className="btn btn-primary" to="/discover">Discover products</Link>}>
-          Orders you place on a seller's MinuteWay website appear here with their tracking link.
+          Orders you place on a seller's Mworigin website appear here with their tracking link.
         </EmptyState>
       )}
     </div>
