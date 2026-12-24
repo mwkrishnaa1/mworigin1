@@ -15,7 +15,7 @@ interface Stats { sellers: number; verified_sellers: number; products: number; c
 
 export default function Home() {
   const { user } = useAuth()
-  const isCustomer = user?.role === 'customer' && user.account_type === 'customer'
+  const isCustomer = user?.role === 'customer'
   const [query, setQuery] = useState('')
   const navigate = useNavigate()
   const featured = useApi<Featured>('/discovery/featured')
