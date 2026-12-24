@@ -64,7 +64,7 @@ export default function Home() {
             </div>
           </div>
           <div className="hero-card">
-            <div className="small" style={{ color: '#ffd8c2', fontWeight: 700, letterSpacing: '0.08em' }}>MWORIGIN NETWORK</div>
+            <div className="small" style={{ color: '#f5af02', fontWeight: 700, letterSpacing: '0.08em' }}>MWORIGIN NETWORK</div>
             <h2 style={{ color: 'white', margin: '0.4rem 0 1rem' }}>Built for real business conversations.</h2>
             <div className="stat"><span>Active businesses</span><strong>{stats.data?.sellers ?? '—'}</strong></div>
             <div className="stat"><span>Verified sellers</span><strong>{stats.data?.verified_sellers ?? '—'}</strong></div>
@@ -158,7 +158,7 @@ export default function Home() {
           <div className="card card-lg" style={{ background: 'linear-gradient(135deg, #202124, #0064d2)', color: 'white' }}>
             <div className="row-between">
               <div style={{ maxWidth: 680 }}>
-                <div className="eyebrow" style={{ color: '#ffb27a' }}>How Mworigin works</div>
+                <div className="eyebrow" style={{ color: '#f5af02' }}>How Mworigin works</div>
                 <h2 style={{ color: 'white' }}>One enquiry. The right seller. A clear record.</h2>
                 <p style={{ color: '#cbd5e1' }}>
                   Select products from one or more sellers, send an enquiry and continue the
@@ -175,7 +175,7 @@ export default function Home() {
                 ['03', 'Connect', 'Compare quotations and talk directly with the seller.'],
               ].map(([step, title, body]) => (
                 <div key={step} style={{ borderTop: '1px solid rgba(255,255,255,0.16)', paddingTop: '1rem' }}>
-                  <div className="small" style={{ color: '#ffb27a', fontWeight: 800 }}>{step}</div>
+                  <div className="small" style={{ color: '#f5af02', fontWeight: 800 }}>{step}</div>
                   <div style={{ fontWeight: 750, marginTop: '0.2rem' }}>{title}</div>
                   <div className="small" style={{ color: '#cbd5e1' }}>{body}</div>
                 </div>
