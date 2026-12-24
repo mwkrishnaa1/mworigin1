@@ -96,7 +96,7 @@ export default function SiteLogin() {
         </div>
         <p className="muted">
           Create a customer account on this website so your order, tracking updates and support history stay in one place.
-          Payment and delivery are handled by {seller.business_name}, not by MinuteWay.
+          Payment and delivery are handled by {seller.business_name}, not by Mworigin.
         </p>
 
         <div className="tabs">
