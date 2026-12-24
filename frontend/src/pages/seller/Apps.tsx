@@ -31,7 +31,7 @@ const SEGMENTS = [
 ]
 
 const CHANNELS = [
-  ['website', 'MinuteWay website'],
+  ['website', 'Mworigin website'],
   ['whatsapp', 'WhatsApp'],
   ['external', 'External marketplace'],
   ['local', 'Local / offline'],
@@ -339,7 +339,7 @@ export default function SellerApps() {
               <div className="row-between">
                 <div>
                   <span className="eyebrow">AI business understanding</span>
-                  <h2>What MinuteWay understands about your business</h2>
+                  <h2>What Mworigin understands about your business</h2>
                 </div>
                 <span className="app-score">{data.profile.product_count} products · {data.profile.order_count} orders</span>
               </div>
@@ -432,7 +432,7 @@ export default function SellerApps() {
           </div>
           <aside className="card app-side">
             <h3>How recommendations work</h3>
-            <p className="small muted">MinuteWay reads your seller type, product categories, retail or wholesale model, buyer segments, channels, order history and goals. It never recommends an app that is incompatible with your business.</p>
+            <p className="small muted">Mworigin reads your seller type, product categories, retail or wholesale model, buyer segments, channels, order history and goals. It never recommends an app that is incompatible with your business.</p>
             <div className="app-side-stat"><strong>{data.recommendations.length}</strong><span>matches now</span></div>
             <div className="app-side-stat"><strong>{data.installations.length}</strong><span>apps installed</span></div>
             <div className="app-side-stat"><strong>{data.profile.product_count}</strong><span>active products analysed</span></div>
@@ -575,7 +575,7 @@ export default function SellerApps() {
               <div className="row" style={{ gap: '0.4rem', flexWrap: 'wrap' }}>
                 <span className="badge">{priceLabel(selected.app)}</span>
                 <span className="badge">v{selected.app.version}</span>
-                {selected.app.is_builtin ? <span className="badge badge-teal">MinuteWay built-in</span> : null}
+                {selected.app.is_builtin ? <span className="badge badge-teal">Mworigin built-in</span> : null}
                 <span className={`badge ${selected.compatibility.compatible ? 'badge-teal' : 'badge-red'}`}>
                   {selected.compatibility.compatible ? `${selected.compatibility.score}% fit` : 'Not compatible'}
                 </span>
