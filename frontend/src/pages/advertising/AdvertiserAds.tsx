@@ -132,7 +132,7 @@ export default function AdvertiserAds() {
     <div className="studio-page">
       <div className="page-head">
         <div>
-          <div className="eyebrow">MinuteWay Sponsored Marketplace</div>
+          <div className="eyebrow">Mworigin Sponsored Marketplace</div>
           <h1>Sponsored ads</h1>
           <p>Create paid placements for your active products or business profile.</p>
         </div>
@@ -146,13 +146,13 @@ export default function AdvertiserAds() {
         <div className="card"><div className="small muted">Enquiries</div><strong>{analytics.data?.enquiries ?? 0}</strong></div>
         <div className="card"><div className="small muted">Supplier referrals</div><strong>{analytics.data?.referrals ?? 0}</strong></div>
         <div className="card"><div className="small muted">Supplier-reported orders</div><strong>{analytics.data?.supplier_reported_orders ?? 0}</strong></div>
-        <div className="card"><div className="small muted">MinuteWay orders placed</div><strong>{analytics.data?.platform_recorded_orders ?? 0}</strong></div>
+        <div className="card"><div className="small muted">Mworigin orders placed</div><strong>{analytics.data?.platform_recorded_orders ?? 0}</strong></div>
         <div className="card"><div className="small muted">Verified orders</div><strong>{analytics.data?.verified_orders ?? 0}</strong></div>
         <div className="card"><div className="small muted">Recorded spend</div><strong>{formatINR(analytics.data?.spend_paise ?? 0)}</strong></div>
       </div>
 
       <div className="alert alert-info mb-2">
-        Campaigns need MinuteWay review and manually reconciled funding before they can run. No online payment is collected. Creator fees and affiliate commissions are separate from ad spend.
+        Campaigns need Mworigin review and manually reconciled funding before they can run. No online payment is collected. Creator fees and affiliate commissions are separate from ad spend.
       </div>
       <ErrorNote message={error || accounts.error || products.error || campaigns.error || analytics.error} />
 
