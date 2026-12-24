@@ -1,4 +1,4 @@
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'
+const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api/v1'\nlet csrfToken: string | null = null
 
 export class ApiError extends Error {
   status: number
@@ -40,7 +40,7 @@ async function request<T>(method: string, path: string, body?: unknown, isForm =
       payload = text
     }
   }
-  if (!response.ok) {
+  if (payload && typeof payload === 'object' && typeof payload.csrf_token === 'string' && payload.csrf_token) {\n    csrfToken = payload.csrf_token\n  }\n  if (!response.ok) {
     const error = payload?.error ?? {}
     throw new ApiError(
       response.status,
