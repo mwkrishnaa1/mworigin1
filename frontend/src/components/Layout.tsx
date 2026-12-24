@@ -41,7 +41,7 @@ export function PublicLayout() {
           <div className="container im-topbar-inner">
             <span>India&apos;s B2B marketplace for local suppliers</span>
             <div className="im-top-links">
-              <Link to="/sell">Sell on MinuteWay</Link>
+              <Link to="/sell">Sell on Mworigin</Link>
               <Link to="/brand/login">Brand Platform</Link>
               <Link to="/resources">Business guides</Link>
               <Link to="/about">About</Link>
@@ -129,8 +129,8 @@ export function PublicLayout() {
                 manufacturers and artisans, then talk to them directly.
               </p>
               <div className="disclaimer" style={{ marginTop: '1rem' }}>
-                MinuteWay is a discovery and enquiry platform. When a seller enables orders on their
-                MinuteWay website, checkout, payment and delivery stay between you and that seller.
+                Mworigin is a discovery and enquiry platform. When a seller enables orders on their
+                Mworigin website, checkout, payment and delivery stay between you and that seller.
               </div>
             </div>
             <div>
@@ -156,7 +156,7 @@ export function PublicLayout() {
             </div>
             <div>
               <h4>Company</h4>
-              <Link to="/about">About MinuteWay</Link>
+              <Link to="/about">About Mworigin</Link>
               <Link to="/resources">Business guides</Link>
               <Link to="/contact">Contact</Link>
               <Link to="/privacy">Privacy policy</Link>
@@ -165,7 +165,7 @@ export function PublicLayout() {
           </div>
           <div className="footer-bottom">
             <span>© {new Date().getFullYear()} Mworigin. Discover. Connect. Trust.</span>
-            <span>No transaction protection is promised for sales completed outside MinuteWay.</span>
+            <span>No transaction protection is promised for sales completed outside Mworigin.</span>
           </div>
         </div>
       </footer>
@@ -328,7 +328,7 @@ export function SellerLayout() {
   return (
     <AppShell
       role="Seller workspace"
-      title="MinuteWay Seller"
+      title="Mworigin Seller"
       nav={[
         { to: '/seller', label: 'Overview', icon: 'grid', section: 'Workspace' },
         { to: '/seller/crm', label: 'Inbox & CRM', icon: 'inbox', section: 'CRM' },
@@ -405,7 +405,7 @@ export function BrandLayout() {
         { to: '/brand/developer', label: 'Developer tools', icon: 'apps', section: 'Account' },
         { to: '/brand/team', label: 'Team & invitations', icon: 'user', section: 'Marketing' },
         ...(seller ? [{ to: '/seller', label: 'Seller Commerce', icon: 'store' as const, section: 'Connected workspace' }] : []),
-        { to: '/discover', label: 'Discover', icon: 'search', section: 'MinuteWay' },
+        { to: '/discover', label: 'Discover', icon: 'search', section: 'Mworigin' },
       ]}
     >
       <Outlet />
@@ -421,7 +421,7 @@ export function CreatorLayout() {
       nav={[
         { to: '/creator', label: 'Home feed', icon: 'grid', section: 'Creator' },
         { to: '/creator/collaborations', label: 'Collaborations', icon: 'user', section: 'Creator' },
-        { to: '/creators', label: 'Creator discovery', icon: 'search', section: 'MinuteWay' },
+        { to: '/creators', label: 'Creator discovery', icon: 'search', section: 'Mworigin' },
       ]}
     >
       <Outlet />
