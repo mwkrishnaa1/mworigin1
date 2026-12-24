@@ -50,7 +50,7 @@ export default function BrandOnboarding() {
   return (
     <div className="container section">
       <div className="page-head">
-        <div><div className="eyebrow">MinuteWay Brand</div><h1>Set up your business workspace</h1><p>Use one shared business record for campaigns and creator partnerships.</p></div>
+        <div><div className="eyebrow">Mworigin Brand</div><h1>Set up your business workspace</h1><p>Use one shared business record for campaigns and creator partnerships.</p></div>
       </div>
       <div className="card card-lg">
         <form className="stack" onSubmit={submit}>
