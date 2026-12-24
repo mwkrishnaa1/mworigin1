@@ -691,7 +691,7 @@ export function CampaignWizard() {
                 <label className="field">Start date and time<input type="datetime-local" value={form.startsAt} onChange={(event) => update('startsAt', event.target.value)} /></label>
                 <label className="field">End date and time<input type="datetime-local" value={form.endsAt} onChange={(event) => update('endsAt', event.target.value)} /></label>
               </div>
-              <div className="alert alert-info">MinuteWay does not collect advertising spend or creator payouts in this implementation.</div>
+              <div className="alert alert-info">Mworigin does not collect advertising spend or creator payouts in this implementation.</div>
             </div>
           ) : null}
           {step === 3 ? (
