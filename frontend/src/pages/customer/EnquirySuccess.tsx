@@ -17,7 +17,7 @@ export default function EnquirySuccess() {
 
   function share(enquiry: Enquiry) {
     const url = `${window.location.origin}/account/enquiries/${enquiry.id}`
-    const text = `I sent an enquiry on MinuteWay: ${enquiry.number}. Track it here: ${url}`
+    const text = `I sent an enquiry on Mworigin: ${enquiry.number}. Track it here: ${url}`
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank', 'noreferrer')
   }
 
@@ -27,7 +27,7 @@ export default function EnquirySuccess() {
         <div className="badge badge-green">Enquiry sent</div>
         <h1 style={{ marginTop: '0.6rem' }}>The sellers have your request.</h1>
         <p>
-          MinuteWay created {enquiries.length} separate enquir{enquiries.length === 1 ? 'y' : 'ies'},
+          Mworigin created {enquiries.length} separate enquir{enquiries.length === 1 ? 'y' : 'ies'},
           one per seller. Each seller can see only their own items. This is not an order — confirm
           the final price and delivery directly.
         </p>
@@ -71,7 +71,7 @@ export default function EnquirySuccess() {
         </div>
 
         <div className="trust-panel mt-3">
-          <strong>What MinuteWay does not do</strong>
+          <strong>What Mworigin does not do</strong>
           <div>We do not collect payment, hold stock or guarantee the seller's price.</div>
           <div>We keep your enquiry record so you can compare quotes and follow up.</div>
         </div>
