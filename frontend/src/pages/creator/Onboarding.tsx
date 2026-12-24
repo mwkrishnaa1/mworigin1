@@ -60,7 +60,7 @@ export default function CreatorOnboarding() {
   return (
     <div className="container section">
       <div className="page-head">
-        <div><div className="eyebrow">MinuteWay Creator</div><h1>Build your creator profile</h1><p>Add the real information brands need to evaluate and collaborate with you.</p></div>
+        <div><div className="eyebrow">Mworigin Creator</div><h1>Build your creator profile</h1><p>Add the real information brands need to evaluate and collaborate with you.</p></div>
       </div>
       <div className="card card-lg">
         <form className="stack" onSubmit={complete}>
