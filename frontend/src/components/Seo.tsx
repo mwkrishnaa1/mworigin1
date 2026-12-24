@@ -15,7 +15,7 @@ export default function Seo({
 }) {
   useEffect(() => {
     const canonicalUrl = `${siteUrl}${path.startsWith('/') ? path : `/${path}`}`
-    document.title = `${title} | MinuteWay`
+    document.title = `${title} | Mworigin`
 
     function setMeta(selector: string, attributes: Record<string, string>, content: string) {
       let element = document.head.querySelector<HTMLMetaElement>(selector)
@@ -29,7 +29,7 @@ export default function Seo({
 
     setMeta('meta[name="description"]', { name: 'description' }, description)
     setMeta('meta[name="robots"]', { name: 'robots' }, noindex ? 'noindex,nofollow' : 'index,follow')
-    setMeta('meta[property="og:title"]', { property: 'og:title' }, `${title} | MinuteWay`)
+    setMeta('meta[property="og:title"]', { property: 'og:title' }, `${title} | Mworigin`)
     setMeta('meta[property="og:description"]', { property: 'og:description' }, description)
     setMeta('meta[property="og:type"]', { property: 'og:type' }, 'website')
     setMeta('meta[property="og:url"]', { property: 'og:url' }, canonicalUrl)
@@ -46,7 +46,7 @@ export default function Seo({
     const structuredData = {
       '@context': 'https://schema.org',
       '@type': 'Organization',
-      name: 'MinuteWay',
+      name: 'Mworigin',
       url: siteUrl,
       description: 'Discover local suppliers, compare catalogues and send structured business enquiries.',
     }
