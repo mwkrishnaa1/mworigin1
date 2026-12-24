@@ -20,7 +20,9 @@ export function Logo({ light = false }: { light?: boolean }) {
     <Link to="/" className={light ? 'brand brand-light' : 'brand'}>
       <span className="brand-mark">MW</span>
       <span className="brand-word">
-        Minute<span>Way</span>
+        <span className="brand-wordmark" aria-label="Mworigin">
+          <span>M</span><span>w</span><span>o</span><span>r</span><span>i</span><span>g</span><span>i</span><span>n</span>
+        </span>
         <small>Discover. Connect. Trust.</small>
       </span>
     </Link>
@@ -162,7 +164,7 @@ export function PublicLayout() {
             </div>
           </div>
           <div className="footer-bottom">
-            <span>© {new Date().getFullYear()} MinuteWay. Discover. Connect. Trust.</span>
+            <span>© {new Date().getFullYear()} Mworigin. Discover. Connect. Trust.</span>
             <span>No transaction protection is promised for sales completed outside MinuteWay.</span>
           </div>
         </div>
