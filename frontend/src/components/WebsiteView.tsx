@@ -65,7 +65,7 @@ function ProductTile({
           <span className="site-pill">Sponsored creator content</span>
           {product.promotions.map((promotion) => (
             <div className="small mt-1" key={promotion.id}>
-              <strong>{promotion.creator_name}</strong> · {promotion.platform} · MinuteWay creator
+              <strong>{promotion.creator_name}</strong> · {promotion.platform} · Mworigin creator
               <div><a href={promotion.content_url} target="_blank" rel="noreferrer">View approved promotion</a></div>
             </div>
           ))}
@@ -201,9 +201,9 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
   const whatsappExt = extensions.find((item) => item.kind === 'whatsapp')
   const verifyLabel = productTrust?.config?.button_label || 'Verify authenticity'
   const trustLabel = headerTrust?.title || trust_badge?.label || 'Trust identity verified'
-  const theme = website.theme || { primary_color: '#143c6b', accent_color: '#f26522', background_color: '#f4f4f4' }
-  const primary = theme.primary_color || '#143c6b'
-  const accent = theme.accent_color || '#f26522'
+  const theme = website.theme || { primary_color: '#0064d2', accent_color: '#f5af02', background_color: '#f4f4f4' }
+  const primary = theme.primary_color || '#0064d2'
+  const accent = theme.accent_color || '#f5af02'
   const background = theme.background_color || '#f4f4f4'
   const headline = website.homepage?.headline || website.name
   const subheadline = website.homepage?.subheadline || website.description || seller.description
@@ -575,7 +575,7 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
             <div>
               <span className="site-eyebrow">Site safety</span>
               <h2>{safetyLabel}</h2>
-              <p className="small muted">MinuteWay checks identity, catalogue, contact, checkout and buyer feedback signals. This is not a payment guarantee.</p>
+              <p className="small muted">Mworigin checks identity, catalogue, contact, checkout and buyer feedback signals. This is not a payment guarantee.</p>
             </div>
           </div>
           <div className="site-safety-checks">
@@ -596,7 +596,7 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
             <h2>Why buyers trust {website.name}</h2>
             <p>{about || 'This business is building its website. Chat with the seller to start a conversation.'}</p>
             {seller.verification_status === 'verified' ? (
-              <div className="site-trust">✓ Verified business on MinuteWay</div>
+              <div className="site-trust">✓ Verified business on Mworigin</div>
             ) : null}
             {trust_badge && trust_badge.records > 0 ? (
               <div className="site-trust-ledger">
@@ -650,7 +650,7 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
       <footer className="site-footer">
         <div className="site-container row-between">
           <span>© {new Date().getFullYear()} {website.name}. All rights reserved.</span>
-          <span>Powered by MinuteWay · Seller storefront</span>
+          <span>Powered by Mworigin · Seller storefront</span>
         </div>
       </footer>
 
