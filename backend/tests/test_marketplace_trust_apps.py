@@ -1,3 +1,4 @@
+from app.models import DeveloperTestStore, Product, Seller, User
 from tests.conftest import auth_headers, create_product, make_admin, register
 from tests.test_commerce import csrf_headers, order_payload
 from tests.test_seller_website import create_website, make_seller
@@ -211,3 +212,133 @@ def test_developer_app_metadata_and_install_contract(client, db):
 
     public = client.get("/api/v1/public/sites/contract-shop").json()
     assert any(ext["app_slug"] == app["slug"] for ext in public["extensions"])
+
+
+def test_developer_enable_preserves_seller_role_and_test_store_isolation(client, db):
+    seller_user = register(
+        client,
+        email="seller-developer@example.com",
+        role="seller",
+        name="Seller Developer",
+        business_name="Seller Developer Shop",
+        phone="9000000101",
+    )
+    headers = auth_headers(seller_user["id"], "seller")
+    seller_before = client.get("/api/v1/seller/profile", headers=headers)
+    assert seller_before.status_code == 200, seller_before.text
+
+    enabled = client.post("/api/v1/developer/enable", headers=headers)
+    assert enabled.status_code == 200
+    assert enabled.json()["role"] == "seller"
+    assert enabled.json()["developer_enabled"] is True
+    current = client.get("/api/v1/auth/me", headers=headers).json()
+    assert current["user"]["role"] == "seller"
+    assert current["user"]["developer_enabled"] is True
+    assert client.get("/api/v1/seller/profile", headers=headers).status_code == 200
+
+    app_response = client.post(
+        "/api/v1/developer/apps",
+        json={"name": "Sandbox App", "scopes": ["catalogue:read"]},
+        headers=headers,
+    )
+    assert app_response.status_code == 201, app_response.text
+    app = app_response.json()
+    assert app["execution_mode"] == "external"
+
+    first = client.post(
+        "/api/v1/developer/test-stores",
+        json={"app_id": app["id"], "name": "First test store"},
+        headers=headers,
+    )
+    second = client.post(
+        "/api/v1/developer/test-stores",
+        json={"app_id": app["id"], "name": "Second test store"},
+        headers=headers,
+    )
+    assert first.status_code == second.status_code == 201
+    first_body, second_body = first.json(), second.json()
+    first_store = first_body["store"]
+    second_store = second_body["store"]
+    fixtures = first_store["fixture_data"]
+    assert fixtures["environment"] == "isolated_test_store"
+    assert fixtures["seller"]["id"] != second_store["fixture_data"]["seller"]["id"]
+    assert fixtures["products"][0]["variants"]
+    assert fixtures["products"][0]["inventory"]["stock_quantity"] == 25
+    assert fixtures["customers"] and fixtures["enquiries"] and fixtures["orders"]
+    assert fixtures["storefront"]["status"] == "published"
+    assert "credential_hash" not in first_store
+    assert first_body["test_credential"] != second_body["test_credential"]
+    stored = db.query(DeveloperTestStore).filter_by(id=first_store["id"]).one()
+    assert stored.credential_hash != first_body["test_credential"]
+    assert len(stored.credential_hash) == 64
+    assert db.query(Seller).filter_by(id=fixtures["seller"]["id"]).first() is None
+    assert db.query(Product).filter_by(id=fixtures["products"][0]["id"]).first() is None
+    assert db.query(User).filter_by(email=fixtures["customers"][0]["email"]).first() is None
+
+    wrong_store_key = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"message": "wrong store"},
+        headers={"X-Test-Store-Key": second_body["test_credential"]},
+    )
+    assert wrong_store_key.status_code == 404
+
+    logged = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"level": "info", "message": "connected to sandbox"},
+        headers={"X-Test-Store-Key": first_body["test_credential"]},
+    )
+    assert logged.status_code == 201, logged.text
+    assert client.get(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs", headers=headers
+    ).json()[0]["message"] == "connected to sandbox"
+    assert client.get(
+        f"/api/v1/developer/test-stores/{second_store['id']}/logs", headers=headers
+    ).json() == []
+
+    suspended = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/suspend", headers=headers
+    )
+    assert suspended.status_code == 200
+    denied_log = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"message": "should be blocked"},
+        headers={"X-Test-Store-Key": first_body["test_credential"]},
+    )
+    assert denied_log.status_code == 403
+    resumed = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/resume", headers=headers
+    )
+    assert resumed.status_code == 200
+
+    reset = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/reset", headers=headers
+    )
+    assert reset.status_code == 200
+    assert reset.json()["test_credential"] != first_body["test_credential"]
+    assert client.get(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs", headers=headers
+    ).json() == []
+    assert client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"message": "old credential"},
+        headers={"X-Test-Store-Key": first_body["test_credential"]},
+    ).status_code == 404
+    assert client.get(
+        f"/api/v1/developer/test-stores/{second_store['id']}", headers=headers
+    ).json()["fixture_data"] == second_store["fixture_data"]
+
+    other = register(client, email="other-developer@example.com")
+    other_headers = auth_headers(other["id"])
+    client.post("/api/v1/developer/enable", headers=other_headers)
+    assert client.get(
+        f"/api/v1/developer/test-stores/{first_store['id']}",
+        headers=other_headers,
+    ).status_code == 404
+
+    assert client.delete(
+        f"/api/v1/developer/test-stores/{first_store['id']}", headers=headers
+    ).status_code == 200
+    assert client.get(
+        f"/api/v1/developer/test-stores/{first_store['id']}", headers=headers
+    ).status_code == 404
+    assert client.get("/api/v1/seller/profile", headers=headers).status_code == 200

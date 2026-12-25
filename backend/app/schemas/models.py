@@ -108,6 +108,7 @@ class UserOut(ORMModel):
     phone: str
     role: str
     account_type: str
+    developer_enabled: bool = False
     is_active: bool
     created_at: datetime
 
@@ -1846,6 +1847,49 @@ class AppOut(ORMModel):
     docs_url: str = ""
     support_email: str = ""
     is_builtin: bool = False
+    execution_mode: str = "native"
+    created_at: datetime
+
+
+class DeveloperTestStoreCreateIn(BaseModel):
+    app_id: str = Field(min_length=1, max_length=36)
+    name: str = Field(default="My test store", min_length=2, max_length=120)
+
+    @field_validator("name")
+    @classmethod
+    def valid_name(cls, value: str) -> str:
+        value = value.strip()
+        if len(value) < 2:
+            raise ValueError("Test store name must contain at least two non-space characters")
+        return value
+
+
+class DeveloperTestStoreOut(ORMModel):
+    id: str
+    app_id: str
+    name: str
+    status: Literal["active", "suspended"]
+    fixture_data: dict
+    created_at: datetime
+    updated_at: datetime
+    last_reset_at: datetime | None
+    suspended_at: datetime | None
+
+
+class DeveloperTestStoreCreatedOut(BaseModel):
+    store: DeveloperTestStoreOut
+    test_credential: str
+
+
+class DeveloperTestStoreLogIn(BaseModel):
+    level: Literal["info", "warning", "error"] = "info"
+    message: str = Field(min_length=1, max_length=500)
+
+
+class DeveloperTestStoreLogOut(ORMModel):
+    id: str
+    level: str
+    message: str
     created_at: datetime
 
 

@@ -8,6 +8,7 @@ export interface User {
   phone: string
   role: Role
   account_type: AccountType
+  developer_enabled: boolean
   is_active: boolean
   created_at: string
 }
@@ -634,6 +635,26 @@ export interface AppListing {
   docs_url: string
   support_email: string
   is_builtin: boolean
+  execution_mode: 'native' | 'external'
+  created_at: string
+}
+
+export interface DeveloperTestStore {
+  id: string
+  app_id: string
+  name: string
+  status: 'active' | 'suspended'
+  fixture_data: Record<string, unknown>
+  created_at: string
+  updated_at: string
+  last_reset_at: string | null
+  suspended_at: string | null
+}
+
+export interface DeveloperTestStoreLog {
+  id: string
+  level: string
+  message: string
   created_at: string
 }
 

@@ -1,23 +1,36 @@
 import hashlib
 import secrets
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Header
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
 from app.core.deps import CurrentDeveloper, CurrentUser
-from app.core.errors import Conflict, NotFound, ValidationError
-from app.core.utils import unique_slug, utcnow
-from app.models import App, AppInstallation, OAuthClient, User
+from app.core.errors import Forbidden, NotFound, ValidationError
+from app.core.utils import new_id, unique_slug, utcnow
+from app.models import (
+    App,
+    AppInstallation,
+    DeveloperTestStore,
+    DeveloperTestStoreLog,
+    OAuthClient,
+    User,
+)
 from app.schemas.models import (
     AppCreateIn,
     AppOut,
     AppUpdateIn,
+    DeveloperTestStoreCreateIn,
+    DeveloperTestStoreCreatedOut,
+    DeveloperTestStoreLogIn,
+    DeveloperTestStoreLogOut,
+    DeveloperTestStoreOut,
     MessageOut,
     OAuthClientCreateIn,
     OAuthClientOut,
 )
 from app.services import audit
+from app.services.developer_sandbox import seeded_fixture_data
 from app.services.notifications import notify_admins
 
 router = APIRouter(prefix="/developer", tags=["developer"])
@@ -25,15 +38,16 @@ router = APIRouter(prefix="/developer", tags=["developer"])
 
 @router.post("/enable")
 def enable_developer(user: CurrentUser, db: Session = Depends(get_db)):
-    if user.role in ("developer", "admin"):
-        return {"message": "Developer access already enabled", "role": user.role}
-    if user.role == "seller":
-        user.role = "developer"
-    else:
-        user.role = "developer"
+    if user.developer_enabled or user.role in ("developer", "admin"):
+        return {
+            "message": "Developer access already enabled",
+            "role": user.role,
+            "developer_enabled": user.developer_enabled,
+        }
+    user.developer_enabled = True
     audit.record(db, user, "developer.enabled", "user", user.id)
     db.commit()
-    return {"message": "Developer access enabled", "role": user.role}
+    return {"message": "Developer access enabled", "role": user.role, "developer_enabled": True}
 
 
 def _owned_app(db: Session, user: User, app_id: str) -> App:
@@ -82,12 +96,181 @@ def create_app(payload: AppCreateIn, user: CurrentDeveloper, db: Session = Depen
         permissions_explained=payload.permissions_explained,
         docs_url=payload.docs_url.strip(),
         support_email=payload.support_email.strip(),
+        execution_mode="external",
     )
     db.add(app)
     audit.record(db, user, "app.created", "app", app.id, {"name": app.name})
     db.commit()
     db.refresh(app)
     return AppOut.model_validate(app)
+
+
+def _owned_test_store(db: Session, user: User, store_id: str) -> DeveloperTestStore:
+    store = (
+        db.query(DeveloperTestStore)
+        .filter(
+            DeveloperTestStore.id == store_id,
+            DeveloperTestStore.developer_user_id == user.id,
+        )
+        .first()
+    )
+    if not store:
+        raise NotFound("Test store not found")
+    return store
+
+
+def _new_test_credential() -> str:
+    return "mw_test_" + secrets.token_urlsafe(32)
+
+
+@router.get("/test-stores", response_model=list[DeveloperTestStoreOut])
+def list_test_stores(user: CurrentDeveloper, db: Session = Depends(get_db)):
+    return (
+        db.query(DeveloperTestStore)
+        .filter(DeveloperTestStore.developer_user_id == user.id)
+        .order_by(DeveloperTestStore.created_at.desc())
+        .all()
+    )
+
+
+@router.post(
+    "/test-stores",
+    response_model=DeveloperTestStoreCreatedOut,
+    status_code=201,
+)
+def create_test_store(
+    payload: DeveloperTestStoreCreateIn,
+    user: CurrentDeveloper,
+    db: Session = Depends(get_db),
+):
+    app = _owned_app(db, user, payload.app_id)
+    credential = _new_test_credential()
+    store = DeveloperTestStore(
+        id=new_id(),
+        developer_user_id=user.id,
+        app_id=app.id,
+        name=payload.name.strip(),
+        fixture_data={},
+        credential_hash=hashlib.sha256(credential.encode()).hexdigest(),
+    )
+    store.fixture_data = seeded_fixture_data(store.id)
+    db.add(store)
+    audit.record(db, user, "developer.test_store_created", "developer_test_store", store.id)
+    db.commit()
+    db.refresh(store)
+    return DeveloperTestStoreCreatedOut(store=store, test_credential=credential)
+
+
+@router.get("/test-stores/{store_id}", response_model=DeveloperTestStoreOut)
+def get_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    return _owned_test_store(db, user, store_id)
+
+
+@router.post(
+    "/test-stores/{store_id}/reset",
+    response_model=DeveloperTestStoreCreatedOut,
+)
+def reset_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    store = _owned_test_store(db, user, store_id)
+    credential = _new_test_credential()
+    store.fixture_data = seeded_fixture_data(store.id)
+    store.credential_hash = hashlib.sha256(credential.encode()).hexdigest()
+    store.last_reset_at = utcnow()
+    store.status = "active"
+    store.suspended_at = None
+    db.query(DeveloperTestStoreLog).filter(
+        DeveloperTestStoreLog.test_store_id == store.id
+    ).delete(synchronize_session=False)
+    audit.record(db, user, "developer.test_store_reset", "developer_test_store", store.id)
+    db.commit()
+    db.refresh(store)
+    return DeveloperTestStoreCreatedOut(store=store, test_credential=credential)
+
+
+@router.post("/test-stores/{store_id}/suspend", response_model=DeveloperTestStoreOut)
+def suspend_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    store = _owned_test_store(db, user, store_id)
+    store.status = "suspended"
+    store.suspended_at = utcnow()
+    audit.record(db, user, "developer.test_store_suspended", "developer_test_store", store.id)
+    db.commit()
+    db.refresh(store)
+    return store
+
+
+@router.post("/test-stores/{store_id}/resume", response_model=DeveloperTestStoreOut)
+def resume_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    store = _owned_test_store(db, user, store_id)
+    store.status = "active"
+    store.suspended_at = None
+    audit.record(db, user, "developer.test_store_resumed", "developer_test_store", store.id)
+    db.commit()
+    db.refresh(store)
+    return store
+
+
+@router.delete("/test-stores/{store_id}", response_model=MessageOut)
+def delete_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    store = _owned_test_store(db, user, store_id)
+    store_id = store.id
+    db.query(DeveloperTestStoreLog).filter(
+        DeveloperTestStoreLog.test_store_id == store_id
+    ).delete(synchronize_session=False)
+    db.delete(store)
+    audit.record(db, user, "developer.test_store_deleted", "developer_test_store", store_id)
+    db.commit()
+    return MessageOut(message="Test store deleted")
+
+
+@router.get(
+    "/test-stores/{store_id}/logs",
+    response_model=list[DeveloperTestStoreLogOut],
+)
+def test_store_logs(store_id: str, user: CurrentDeveloper, db: Session = Depends(get_db)):
+    store = _owned_test_store(db, user, store_id)
+    return (
+        db.query(DeveloperTestStoreLog)
+        .filter(DeveloperTestStoreLog.test_store_id == store.id)
+        .order_by(DeveloperTestStoreLog.created_at.desc())
+        .limit(100)
+        .all()
+    )
+
+
+@router.post("/test-stores/{store_id}/logs", response_model=DeveloperTestStoreLogOut, status_code=201)
+def write_test_store_log(
+    store_id: str,
+    payload: DeveloperTestStoreLogIn,
+    db: Session = Depends(get_db),
+    test_credential: str = Header(alias="X-Test-Store-Key"),
+):
+    store = db.query(DeveloperTestStore).filter(DeveloperTestStore.id == store_id).first()
+    supplied_hash = hashlib.sha256(test_credential.encode()).hexdigest()
+    if not store or not secrets.compare_digest(supplied_hash, store.credential_hash):
+        raise NotFound("Test store not found")
+    if store.status != "active":
+        raise Forbidden("Test store is suspended")
+    log = DeveloperTestStoreLog(
+        test_store_id=store.id,
+        level=payload.level,
+        message=payload.message.strip(),
+    )
+    db.add(log)
+    db.flush()
+    overflow = (
+        db.query(DeveloperTestStoreLog.id)
+        .filter(DeveloperTestStoreLog.test_store_id == store.id)
+        .order_by(DeveloperTestStoreLog.created_at.desc())
+        .offset(100)
+        .all()
+    )
+    if overflow:
+        db.query(DeveloperTestStoreLog).filter(
+            DeveloperTestStoreLog.id.in_([row.id for row in overflow])
+        ).delete(synchronize_session=False)
+    db.commit()
+    db.refresh(log)
+    return log
 
 
 @router.patch("/apps/{app_id}", response_model=AppOut)
