@@ -1,11 +1,15 @@
 import hashlib
 import secrets
 import smtplib
+import sqlite3
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import timedelta, timezone
 from email.message import EmailMessage
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Request, Response
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
@@ -35,6 +39,47 @@ from app.services import audit
 from app.core.deps import CurrentUser
 
 router = APIRouter(prefix="/auth", tags=["auth"])
+
+_REGISTRATION_UNIQUE_CONSTRAINTS = {
+    "ix_users_email": "An account with this email already exists",
+    "ix_creator_profiles_username": "This creator username is already taken",
+}
+
+
+def _registration_conflict_message(exc: IntegrityError) -> str | None:
+    original = exc.orig
+    sqlstate = getattr(original, "sqlstate", None) or getattr(original, "pgcode", None)
+    if sqlstate == "23505":
+        constraint_name = getattr(getattr(original, "diag", None), "constraint_name", None)
+        return _REGISTRATION_UNIQUE_CONSTRAINTS.get(constraint_name)
+
+    if isinstance(original, sqlite3.IntegrityError):
+        if getattr(original, "sqlite_errorcode", None) != sqlite3.SQLITE_CONSTRAINT_UNIQUE:
+            return None
+        return {
+            "UNIQUE constraint failed: users.email":
+                _REGISTRATION_UNIQUE_CONSTRAINTS["ix_users_email"],
+            "UNIQUE constraint failed: creator_profiles.username":
+                _REGISTRATION_UNIQUE_CONSTRAINTS["ix_creator_profiles_username"],
+        }.get(str(original))
+
+    return None
+
+
+@contextmanager
+def _registration_transaction(db: Session) -> Iterator[None]:
+    try:
+        yield
+        db.commit()
+    except IntegrityError as exc:
+        db.rollback()
+        conflict_message = _registration_conflict_message(exc)
+        if conflict_message:
+            raise Conflict(conflict_message) from exc
+        raise
+    except Exception:
+        db.rollback()
+        raise
 
 
 def _set_auth(response: Response, user: User) -> str:
@@ -78,27 +123,30 @@ def register(payload: RegisterIn, request: Request, response: Response, db: Sess
         phone=payload.phone.strip(),
         role=payload.role,
     )
-    db.add(user)
-    db.flush()
+    with _registration_transaction(db):
+        db.add(user)
+        db.flush()
 
-    if payload.role == "seller":
-        if not payload.business_name.strip():
-            raise ValidationError("Business name is required for a seller account")
-        seller = Seller(
-            user_id=user.id,
-            slug=unique_slug(db, Seller, payload.business_name or payload.name),
-            business_name=payload.business_name.strip(),
-            owner_name=payload.name.strip(),
-            seller_type=payload.seller_type,
-            city=payload.city.strip(),
-            phone=payload.phone.strip(),
-            whatsapp_number=payload.phone.strip(),
-            notification_email=email,
-        )
-        db.add(seller)
+        if payload.role == "seller":
+            if not payload.business_name.strip():
+                raise ValidationError(
+                    "Business name is required for a seller account",
+                    {"field": "business_name"},
+                )
+            seller = Seller(
+                user_id=user.id,
+                slug=unique_slug(db, Seller, payload.business_name or payload.name),
+                business_name=payload.business_name.strip(),
+                owner_name=payload.name.strip(),
+                seller_type=payload.seller_type,
+                city=payload.city.strip(),
+                phone=payload.phone.strip(),
+                whatsapp_number=payload.phone.strip(),
+                notification_email=email,
+            )
+            db.add(seller)
 
-    audit.record(db, user, "auth.register", "user", user.id, {"role": user.role})
-    db.commit()
+        audit.record(db, user, "auth.register", "user", user.id, {"role": user.role})
     db.refresh(user)
     csrf = _set_auth(response, user)
     return AuthOut(user=UserOut.model_validate(user), csrf_token=csrf)
@@ -136,20 +184,25 @@ def register_brand(
         description=payload.description.strip(),
         website_url=payload.website_url,
         city=payload.city.strip(),
+        state=payload.state.strip(),
+        country=payload.country.strip(),
+        phone=payload.phone.strip(),
+        category=payload.category.strip(),
+        logo_path=payload.logo_path.strip(),
         registration_reference=payload.registration_reference.strip(),
         verification_status="pending",
         status="active",
     )
-    db.add(user)
-    db.flush()
-    db.add(brand)
-    db.flush()
-    db.add(BrandMembership(
-        id=new_id(), brand_account_id=brand.id, user_id=user.id, role="owner", status="active"
-    ))
-    audit.record(db, user, "auth.register", "user", user.id, {"account_type": "brand"})
-    audit.record(db, user, "brand.account_created", "brand_account", brand.id)
-    db.commit()
+    with _registration_transaction(db):
+        db.add(user)
+        db.flush()
+        db.add(brand)
+        db.flush()
+        db.add(BrandMembership(
+            id=new_id(), brand_account_id=brand.id, user_id=user.id, role="owner", status="active"
+        ))
+        audit.record(db, user, "auth.register", "user", user.id, {"account_type": "brand"})
+        audit.record(db, user, "brand.account_created", "brand_account", brand.id)
     db.refresh(user)
     csrf = _set_auth(response, user)
     return AuthOut(user=UserOut.model_validate(user), csrf_token=csrf)
@@ -177,6 +230,7 @@ def register_creator(
         email=email,
         password_hash=hash_password(payload.password),
         name=payload.name.strip(),
+        phone=payload.phone.strip(),
         role="customer",
         account_type="creator",
     )
@@ -189,6 +243,14 @@ def register_creator(
         bio=payload.bio.strip(),
         category=payload.category.strip(),
         location=payload.location.strip(),
+        state=payload.state.strip(),
+        country=payload.country.strip(),
+        phone=payload.phone.strip(),
+        languages=payload.languages,
+        interests=payload.interests,
+        profile_image_path=payload.profile_image_path.strip(),
+        website_url=payload.website_url.strip(),
+        availability=payload.availability,
         portfolio_url=payload.portfolio_url,
         platforms=platforms,
         audience_data={
@@ -198,12 +260,12 @@ def register_creator(
         audience_source="self_reported",
         status="active",
     )
-    db.add(user)
-    db.flush()
-    db.add(profile)
-    audit.record(db, user, "auth.register", "user", user.id, {"account_type": "creator"})
-    audit.record(db, user, "creator.profile_created", "creator_profile", profile.id)
-    db.commit()
+    with _registration_transaction(db):
+        db.add(user)
+        db.flush()
+        db.add(profile)
+        audit.record(db, user, "auth.register", "user", user.id, {"account_type": "creator"})
+        audit.record(db, user, "creator.profile_created", "creator_profile", profile.id)
     db.refresh(user)
     csrf = _set_auth(response, user)
     return AuthOut(user=UserOut.model_validate(user), csrf_token=csrf)
