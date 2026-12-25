@@ -50,6 +50,7 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 10
     rate_limit_enquiry_per_hour: int = 20
+    test_store_log_requests_per_minute: int = 30
     require_external_order_signature: bool = False
     seed_on_startup: bool = False
 

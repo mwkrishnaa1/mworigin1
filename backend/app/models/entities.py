@@ -1259,6 +1259,16 @@ class DeveloperTestStoreLog(Base):
     __table_args__ = (Index("ix_test_store_logs_store_created", "test_store_id", "created_at"),)
 
 
+class DeveloperTestStoreLogRateLimit(Base):
+    __tablename__ = "developer_test_store_log_rate_limits"
+
+    test_store_id: Mapped[str] = mapped_column(
+        ForeignKey("developer_test_stores.id", ondelete="CASCADE"), primary_key=True
+    )
+    window_start: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
 class AppInstallation(Base):
     __tablename__ = "app_installations"
 

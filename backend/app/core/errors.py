@@ -39,12 +39,18 @@ class ValidationError(AppError):
 
 
 class RateLimited(AppError):
-    def __init__(self, message: str = "Too many requests. Please slow down."):
+    def __init__(
+        self,
+        message: str = "Too many requests. Please slow down.",
+        retry_after: int | None = None,
+    ):
         super().__init__(429, "rate_limited", message)
+        self.retry_after = retry_after
 
 
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     body = {"error": {"code": exc.code, "message": exc.message}}
     if exc.details is not None:
         body["error"]["details"] = exc.details
-    return JSONResponse(status_code=exc.status_code, content=body)
+    headers = {"Retry-After": str(exc.retry_after)} if isinstance(exc, RateLimited) and exc.retry_after else None
+    return JSONResponse(status_code=exc.status_code, content=body, headers=headers)

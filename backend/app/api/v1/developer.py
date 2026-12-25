@@ -1,18 +1,24 @@
 import hashlib
 import secrets
+import time
 
 from fastapi import APIRouter, Depends, Header
+from sqlalchemy import delete
+from sqlalchemy.dialects.postgresql import insert as postgresql_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.db import get_db
 from app.core.deps import CurrentDeveloper, CurrentUser
-from app.core.errors import Forbidden, NotFound, ValidationError
+from app.core.errors import Forbidden, NotFound, RateLimited, ValidationError
 from app.core.utils import new_id, unique_slug, utcnow
 from app.models import (
     App,
     AppInstallation,
     DeveloperTestStore,
     DeveloperTestStoreLog,
+    DeveloperTestStoreLogRateLimit,
     OAuthClient,
     User,
 )
@@ -123,6 +129,44 @@ def _new_test_credential() -> str:
     return "mw_test_" + secrets.token_urlsafe(32)
 
 
+def _check_test_store_log_rate_limit(db: Session, store_id: str) -> None:
+    if not settings.rate_limit_enabled:
+        return
+    now = int(time.time())
+    window_start = now - now % 60
+    table = DeveloperTestStoreLogRateLimit.__table__
+    dialect = db.get_bind().dialect.name
+    if dialect == "sqlite":
+        statement = sqlite_insert(table)
+    elif dialect == "postgresql":
+        statement = postgresql_insert(table)
+    else:
+        raise RuntimeError(f"Test Store rate limiting is unsupported for database dialect {dialect}")
+    statement = (
+        statement.values(test_store_id=store_id, window_start=window_start, request_count=1)
+        .on_conflict_do_update(
+            index_elements=[table.c.test_store_id, table.c.window_start],
+            set_={"request_count": table.c.request_count + 1},
+        )
+        .returning(table.c.request_count)
+    )
+    request_count = db.execute(statement).scalar_one()
+    db.execute(
+        delete(table).where(
+            table.c.test_store_id == store_id,
+            table.c.window_start < window_start - 60,
+        )
+    )
+    db.commit()
+    limit = max(1, settings.test_store_log_requests_per_minute)
+    if request_count > limit:
+        retry_after = max(1, window_start + 60 - now)
+        raise RateLimited(
+            f"Test Store log limit exceeded. Try again in {retry_after} seconds.",
+            retry_after=retry_after,
+        )
+
+
 @router.get("/test-stores", response_model=list[DeveloperTestStoreOut])
 def list_test_stores(user: CurrentDeveloper, db: Session = Depends(get_db)):
     return (
@@ -216,6 +260,9 @@ def delete_test_store(store_id: str, user: CurrentDeveloper, db: Session = Depen
     db.query(DeveloperTestStoreLog).filter(
         DeveloperTestStoreLog.test_store_id == store_id
     ).delete(synchronize_session=False)
+    db.query(DeveloperTestStoreLogRateLimit).filter(
+        DeveloperTestStoreLogRateLimit.test_store_id == store_id
+    ).delete(synchronize_session=False)
     db.delete(store)
     audit.record(db, user, "developer.test_store_deleted", "developer_test_store", store_id)
     db.commit()
@@ -250,6 +297,7 @@ def write_test_store_log(
         raise NotFound("Test store not found")
     if store.status != "active":
         raise Forbidden("Test store is suspended")
+    _check_test_store_log_rate_limit(db, store.id)
     log = DeveloperTestStoreLog(
         test_store_id=store.id,
         level=payload.level,

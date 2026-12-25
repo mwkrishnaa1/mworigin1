@@ -1,4 +1,5 @@
-from app.models import DeveloperTestStore, Product, Seller, User
+from app.core.config import settings
+from app.models import DeveloperTestStore, DeveloperTestStoreLogRateLimit, Product, Seller, User
 from tests.conftest import auth_headers, create_product, make_admin, register
 from tests.test_commerce import csrf_headers, order_payload
 from tests.test_seller_website import create_website, make_seller
@@ -299,12 +300,12 @@ def test_developer_enable_preserves_seller_role_and_test_store_isolation(client,
         f"/api/v1/developer/test-stores/{first_store['id']}/suspend", headers=headers
     )
     assert suspended.status_code == 200
-    denied_log = client.post(
+    suspended_credential = client.post(
         f"/api/v1/developer/test-stores/{first_store['id']}/logs",
         json={"message": "should be blocked"},
         headers={"X-Test-Store-Key": first_body["test_credential"]},
     )
-    assert denied_log.status_code == 403
+    assert suspended_credential.status_code == 403
     resumed = client.post(
         f"/api/v1/developer/test-stores/{first_store['id']}/resume", headers=headers
     )
@@ -314,7 +315,14 @@ def test_developer_enable_preserves_seller_role_and_test_store_isolation(client,
         f"/api/v1/developer/test-stores/{first_store['id']}/reset", headers=headers
     )
     assert reset.status_code == 200
-    assert reset.json()["test_credential"] != first_body["test_credential"]
+    rotated_credential = reset.json()["test_credential"]
+    assert rotated_credential != first_body["test_credential"]
+    rotated_old_credential = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"message": "old credential after rotation"},
+        headers={"X-Test-Store-Key": first_body["test_credential"]},
+    )
+    assert rotated_old_credential.status_code == 404
     assert client.get(
         f"/api/v1/developer/test-stores/{first_store['id']}/logs", headers=headers
     ).json() == []
@@ -338,7 +346,62 @@ def test_developer_enable_preserves_seller_role_and_test_store_isolation(client,
     assert client.delete(
         f"/api/v1/developer/test-stores/{first_store['id']}", headers=headers
     ).status_code == 200
+    deleted_credential = client.post(
+        f"/api/v1/developer/test-stores/{first_store['id']}/logs",
+        json={"message": "credential after deletion"},
+        headers={"X-Test-Store-Key": rotated_credential},
+    )
+    assert deleted_credential.status_code == 404
+    assert db.query(DeveloperTestStoreLogRateLimit).filter_by(test_store_id=first_store["id"]).count() == 0
     assert client.get(
         f"/api/v1/developer/test-stores/{first_store['id']}", headers=headers
     ).status_code == 404
     assert client.get("/api/v1/seller/profile", headers=headers).status_code == 200
+
+
+def test_test_store_log_ingestion_has_shared_database_rate_limit(client, db, monkeypatch):
+    seller_user = register(
+        client,
+        email="rate-limited-dev@example.com",
+        role="seller",
+        name="Rate Limited Developer",
+        business_name="Rate Limited Shop",
+        phone="9000000102",
+    )
+    headers = auth_headers(seller_user["id"], "seller")
+    client.post("/api/v1/developer/enable", headers=headers)
+    app_response = client.post(
+        "/api/v1/developer/apps",
+        json={"name": "Rate Limit App", "scopes": ["catalogue:read"]},
+        headers=headers,
+    )
+    assert app_response.status_code == 201, app_response.text
+    store_response = client.post(
+        "/api/v1/developer/test-stores",
+        json={"app_id": app_response.json()["id"]},
+        headers=headers,
+    )
+    assert store_response.status_code == 201, store_response.text
+    store = store_response.json()["store"]
+    credential = store_response.json()["test_credential"]
+    monkeypatch.setattr(settings, "rate_limit_enabled", True)
+    monkeypatch.setattr(settings, "test_store_log_requests_per_minute", 2)
+
+    for message in ("first", "second"):
+        accepted = client.post(
+            f"/api/v1/developer/test-stores/{store['id']}/logs",
+            json={"message": message},
+            headers={"X-Test-Store-Key": credential},
+        )
+        assert accepted.status_code == 201, accepted.text
+
+    limited = client.post(
+        f"/api/v1/developer/test-stores/{store['id']}/logs",
+        json={"message": "third"},
+        headers={"X-Test-Store-Key": credential},
+    )
+    assert limited.status_code == 429
+    assert 1 <= int(limited.headers["Retry-After"]) <= 60
+    assert limited.json()["error"]["code"] == "rate_limited"
+    assert len(client.get(f"/api/v1/developer/test-stores/{store['id']}/logs", headers=headers).json()) == 2
+    assert db.query(DeveloperTestStoreLogRateLimit).filter_by(test_store_id=store["id"]).one().request_count == 3
