@@ -24,6 +24,7 @@ class CSRFMiddleware(BaseHTTPMiddleware):
             or not request.cookies.get(settings.cookie_name)
             or request.headers.get("Authorization")
             or request.headers.get("X-API-Key")
+            or request.headers.get("X-Test-Store-Key")
         ):
             return await call_next(request)
         header = request.headers.get("X-CSRF-Token", "")

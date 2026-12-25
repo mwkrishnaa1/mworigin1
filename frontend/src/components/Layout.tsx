@@ -83,7 +83,9 @@ export function PublicLayout() {
                 {!isCustomer && seller ? <Link className="im-action" to="/seller">Seller Dashboard</Link> : null}
                 <Link className="im-action" to="/brand">Brand Workspace</Link>
                 {user.role === 'admin' ? <Link className="im-action" to="/admin">Admin</Link> : null}
-                {user.role === 'developer' ? <Link className="im-action" to="/developer">Developer</Link> : null}
+                {user.developer_enabled || user.role === 'developer' || user.role === 'admin'
+                  ? <Link className="im-action" to="/developer">Developer</Link>
+                  : null}
                 {user.role === 'customer' && user.account_type === 'customer' ? (
                   <>
                     <Link className="im-get-price" to="/account/requirements">Get Best Price</Link>

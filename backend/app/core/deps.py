@@ -100,7 +100,7 @@ CurrentAdmin = Annotated[User, Depends(get_current_admin)]
 
 
 def get_developer(user: CurrentUser) -> User:
-    if user.role not in ("developer", "admin"):
+    if user.role not in ("developer", "admin") and not user.developer_enabled:
         raise Forbidden("Developer access required")
     return user
 

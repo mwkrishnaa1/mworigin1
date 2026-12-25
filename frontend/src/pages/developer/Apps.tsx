@@ -3,7 +3,7 @@ import { ErrorNote, PageLoader, StatusBadge } from '../../components/ui'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth'
 import { formatINR, titleCase } from '../../lib/format'
-import type { AppListing } from '../../lib/types'
+import type { AppListing, DeveloperTestStore, DeveloperTestStoreLog } from '../../lib/types'
 import { useApi } from '../../lib/useApi'
 
 const SCOPES = [
@@ -56,7 +56,7 @@ const EMPTY: AppForm = {
 
 export default function DeveloperApps() {
   const { user, refresh } = useAuth()
-  const { data, loading, error, reload } = useApi<AppListing[]>('/developer/apps')
+  const { data, loading, error, reload } = useApi<AppListing[]>('/developer/apps', [user?.developer_enabled, user?.role])
   const [form, setForm] = useState<AppForm>(EMPTY)
   const [message, setMessage] = useState('')
   const [actionError, setActionError] = useState('')
@@ -166,7 +166,7 @@ export default function DeveloperApps() {
   }
 
   if (loading) return <PageLoader />
-  const isDeveloper = user?.role === 'developer' || user?.role === 'admin'
+  const isDeveloper = Boolean(user?.developer_enabled || user?.role === 'developer' || user?.role === 'admin')
 
   return (
     <>
@@ -187,7 +187,7 @@ export default function DeveloperApps() {
               <div className="card" key={app.id}>
                 <div className="row-between">
                   <div>
-                    <div className="row"><strong>{app.name}</strong><StatusBadge status={app.status} />{app.is_builtin ? <span className="badge badge-teal">built-in</span> : null}</div>
+                    <div className="row"><strong>{app.name}</strong><StatusBadge status={app.status} /><span className="badge">{app.execution_mode === 'external' ? 'external app' : 'native app'}</span>{app.is_builtin ? <span className="badge badge-teal">built-in</span> : null}</div>
                     <div className="small muted">{app.tagline || app.category} · {app.install_count} installs · v{app.version}</div>
                   </div>
                   <div className="row">
@@ -288,11 +288,120 @@ export default function DeveloperApps() {
               <button className="btn btn-primary" disabled={busy} type="submit">{busy ? 'Saving…' : editing ? 'Save changes' : 'Create draft'}</button>
               {editing ? <button className="btn btn-ghost" type="button" onClick={resetForm}>Cancel</button> : null}
             </div>
+            <p className="small muted">New apps are external integrations. Third-party code is not run on Mworigin.</p>
           </form>
         </div>
       ) : (
         <div className="empty"><strong>Developer access required</strong>Enable developer access to create apps.</div>
       )}
+      {isDeveloper ? <TestStores apps={data ?? []} /> : null}
     </>
+  )
+}
+
+function TestStores({ apps }: { apps: AppListing[] }) {
+  const { data: stores, error, reload } = useApi<DeveloperTestStore[]>('/developer/test-stores')
+  const [appId, setAppId] = useState('')
+  const [storeName, setStoreName] = useState('My test store')
+  const [credential, setCredential] = useState('')
+  const [logs, setLogs] = useState<Record<string, DeveloperTestStoreLog[]>>({})
+  const [message, setMessage] = useState('')
+  const [actionError, setActionError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const availableApps = apps.filter((app) => !app.is_builtin)
+
+  async function createStore(event: React.FormEvent) {
+    event.preventDefault()
+    if (!appId) return
+    setBusy(true)
+    setActionError('')
+    try {
+      const result = await api.post<{ store: DeveloperTestStore; test_credential: string }>('/developer/test-stores', {
+        app_id: appId,
+        name: storeName,
+      })
+      setCredential(result.test_credential)
+      setMessage('Test store created. Copy the credential now; it is only shown once.')
+      await reload()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not create test store')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function runStoreAction(store: DeveloperTestStore, action: 'reset' | 'suspend' | 'resume' | 'delete') {
+    if (action === 'delete' && !window.confirm(`Delete ${store.name} and its test logs?`)) return
+    setActionError('')
+    setCredential('')
+    try {
+      if (action === 'delete') {
+        await api.del(`/developer/test-stores/${store.id}`)
+      } else {
+        const result = await api.post<DeveloperTestStore | { store: DeveloperTestStore; test_credential: string }>(
+          `/developer/test-stores/${store.id}/${action}`,
+        )
+        if ('test_credential' in result) {
+          setCredential(result.test_credential)
+          setMessage('Test store reset. Copy the rotated credential now; it is only shown once.')
+        }
+      }
+      await reload()
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : `Could not ${action} test store`)
+    }
+  }
+
+  async function showLogs(store: DeveloperTestStore) {
+    try {
+      const rows = await api.get<DeveloperTestStoreLog[]>(`/developer/test-stores/${store.id}/logs`)
+      setLogs((current) => ({ ...current, [store.id]: rows }))
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not load test logs')
+    }
+  }
+
+  return (
+    <section className="section stack">
+      <div className="page-head">
+        <div><h2>Developer Test Stores</h2><p>Isolated synthetic data only. Test-store records never enter marketplace tables.</p></div>
+      </div>
+      <ErrorNote message={error || actionError} />
+      {message ? <div className="alert alert-success">{message}</div> : null}
+      {credential ? <div className="alert alert-info"><strong>Test credential (shown once)</strong><pre>{credential}</pre></div> : null}
+      <form className="card row" onSubmit={(event) => void createStore(event)}>
+        <div className="field">
+          <label htmlFor="test-store-app">App</label>
+          <select id="test-store-app" required value={appId} onChange={(event) => setAppId(event.target.value)}>
+            <option value="">Select an app</option>
+            {availableApps.map((app) => <option key={app.id} value={app.id}>{app.name}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="test-store-name">Store name</label>
+          <input id="test-store-name" required minLength={2} maxLength={120} value={storeName} onChange={(event) => setStoreName(event.target.value)} />
+        </div>
+        <button className="btn btn-primary" type="submit" disabled={busy || availableApps.length === 0}>{busy ? 'Creating…' : 'Create test store'}</button>
+      </form>
+      <div className="stack">
+        {(stores ?? []).map((store) => (
+          <article className="card stack" key={store.id}>
+            <div className="row-between">
+              <div><strong>{store.name}</strong> <StatusBadge status={store.status} /><div className="small muted">App: {apps.find((app) => app.id === store.app_id)?.name ?? store.app_id}</div></div>
+              <div className="row">
+                <button className="btn btn-ghost btn-sm" onClick={() => void showLogs(store)}>Logs</button>
+                <button className="btn btn-ghost btn-sm" onClick={() => void runStoreAction(store, 'reset')}>Reset</button>
+                {store.status === 'active'
+                  ? <button className="btn btn-ghost btn-sm" onClick={() => void runStoreAction(store, 'suspend')}>Suspend</button>
+                  : <button className="btn btn-ghost btn-sm" onClick={() => void runStoreAction(store, 'resume')}>Resume</button>}
+                <button className="btn btn-ghost btn-sm" onClick={() => void runStoreAction(store, 'delete')}>Delete</button>
+              </div>
+            </div>
+            {logs[store.id] ? <pre className="small">{JSON.stringify(logs[store.id], null, 2)}</pre> : null}
+          </article>
+        ))}
+        {!stores?.length ? <div className="empty"><strong>No test stores yet</strong>Create an app draft, then create its isolated test store.</div> : null}
+      </div>
+    </section>
   )
 }

@@ -35,6 +35,7 @@ class User(Base, TimestampMixin):
     phone: Mapped[str] = mapped_column(String(20), nullable=False, default="")
     role: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
     account_type: Mapped[str] = mapped_column(String(20), nullable=False, default="customer")
+    developer_enabled: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     last_login_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -1216,9 +1217,56 @@ class App(Base, TimestampMixin):
     docs_url: Mapped[str] = mapped_column(String(300), nullable=False, default="")
     support_email: Mapped[str] = mapped_column(String(255), nullable=False, default="")
     is_builtin: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    execution_mode: Mapped[str] = mapped_column(String(20), nullable=False, default="native")
     reviewed_by: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     rejection_reason: Mapped[str] = mapped_column(Text, nullable=False, default="")
+
+
+class DeveloperTestStore(Base):
+    __tablename__ = "developer_test_stores"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    developer_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    app_id: Mapped[str] = mapped_column(ForeignKey("apps.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="active")
+    fixture_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
+    credential_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, onupdate=utcnow, nullable=False
+    )
+    last_reset_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    suspended_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    __table_args__ = (Index("ix_developer_test_stores_owner_created", "developer_user_id", "created_at"),)
+
+
+class DeveloperTestStoreLog(Base):
+    __tablename__ = "developer_test_store_logs"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    test_store_id: Mapped[str] = mapped_column(
+        ForeignKey("developer_test_stores.id", ondelete="CASCADE"), nullable=False
+    )
+    level: Mapped[str] = mapped_column(String(12), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, nullable=False)
+
+    __table_args__ = (Index("ix_test_store_logs_store_created", "test_store_id", "created_at"),)
+
+
+class DeveloperTestStoreLogRateLimit(Base):
+    __tablename__ = "developer_test_store_log_rate_limits"
+
+    test_store_id: Mapped[str] = mapped_column(
+        ForeignKey("developer_test_stores.id", ondelete="CASCADE"), primary_key=True
+    )
+    window_start: Mapped[int] = mapped_column(Integer, primary_key=True)
+    request_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
 
 class AppInstallation(Base):
