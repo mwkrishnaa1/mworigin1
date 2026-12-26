@@ -80,6 +80,13 @@ def test_creator_role_registration_and_moderated_social_post_flow(client, db):
     assert feed.status_code == 200
     assert feed.json()[0]["creator_id"] == profile["id"]
     assert feed.json()[0]["content_type"] == "story"
+    assert "moderation_note" not in feed.json()[0]
+    public_profile = client.get(f"/api/v1/public/creator-profiles/{profile['id']}")
+    assert public_profile.status_code == 200
+    assert "user_id" not in public_profile.json()
+    assert "email" not in public_profile.json()
+    assert "phone" not in public_profile.json()
+    assert "moderation_note" not in public_profile.json()["posts"][0]
 
     db_post = db.get(CreatorPost, submitted["id"])
     db_post.expires_at = utcnow() - timedelta(seconds=1)

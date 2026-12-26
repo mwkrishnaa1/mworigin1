@@ -181,6 +181,74 @@ def test_advertiser_tenant_isolation_and_unfunded_ads_not_served(client, db):
     ).json() == []
 
 
+def test_ad_analytics_counts_unique_browser_sessions_without_storing_raw_ids(client, db):
+    seller_user = register(
+        client,
+        role="seller",
+        business_name="Session Metrics Advertiser",
+        city="Hyderabad",
+    )
+    seller = db.query(Seller).filter(Seller.user_id == seller_user["id"]).one()
+    seller.verification_status = "verified"
+    db.commit()
+    seller_headers = auth_headers(seller_user["id"], "seller")
+    product = create_product(client, seller_headers, name="Session Metrics Product")
+    campaign_id = _prepare_campaign(client, db, seller_headers, product["id"])
+    visitor_ids = [
+        "browser-session-identifier-0001",
+        "browser-session-identifier-0002",
+    ]
+
+    for visitor_id, repeat_count in ((visitor_ids[0], 2), (visitor_ids[1], 1)):
+        for _ in range(repeat_count):
+            served = client.get(
+                "/api/v1/public/ads",
+                params={"placement": "discover_products", "city": "Hyderabad"},
+            )
+            assert served.status_code == 200, served.text
+            token = served.json()[0]["event_token"]
+            impression = client.post(
+                "/api/v1/public/ads/events",
+                headers=_csrf_headers(client),
+                json={
+                    "token": token,
+                    "event_type": "impression",
+                    "visitor_id": visitor_id,
+                },
+            )
+            assert impression.status_code == 200, impression.text
+            click = client.post(
+                "/api/v1/public/ads/click",
+                headers=_csrf_headers(client),
+                json={
+                    "token": token,
+                    "event_type": "click",
+                    "visitor_id": visitor_id,
+                },
+            )
+            assert click.status_code == 200, click.text
+
+    metrics = client.get(
+        "/api/v1/ads/analytics",
+        headers=seller_headers,
+        params={"campaign_id": campaign_id},
+    )
+    assert metrics.status_code == 200, metrics.text
+    assert metrics.json()["impressions"] == 3
+    assert metrics.json()["clicks"] == 3
+    assert metrics.json()["unique_impression_sessions"] == 2
+    assert metrics.json()["unique_click_sessions"] == 2
+    assert metrics.json()["session_ctr_percent"] == 100
+    assert metrics.json()["unique_metrics_scope"] == "identified_browser_sessions_only"
+    stored_hashes = {
+        row.visitor_hash
+        for row in db.query(AdEvent).filter(AdEvent.campaign_id == campaign_id).all()
+        if row.visitor_hash
+    }
+    assert len(stored_hashes) == 2
+    assert not set(visitor_ids) & stored_hashes
+
+
 def test_ad_click_attribution_reaches_enquiry_referral_and_supplier_reported_order(client, db):
     seller_user = register(
         client,

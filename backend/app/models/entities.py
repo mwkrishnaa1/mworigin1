@@ -141,6 +141,41 @@ class CrmFollowUp(Base, TimestampMixin):
     )
 
 
+class CustomerActivity(Base):
+    __tablename__ = "customer_activities"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
+    customer_user_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=False
+    )
+    actor_admin_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    assigned_admin_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    enquiry_id: Mapped[str | None] = mapped_column(
+        ForeignKey("enquiries.id", ondelete="SET NULL")
+    )
+    order_id: Mapped[str | None] = mapped_column(
+        ForeignKey("orders.id", ondelete="SET NULL")
+    )
+    activity_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    summary: Mapped[str] = mapped_column(String(200), nullable=False)
+    details: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=utcnow, nullable=False
+    )
+
+    __table_args__ = (
+        Index("ix_customer_activities_user_created", "customer_user_id", "created_at"),
+        Index("ix_customer_activities_assignee_due", "assigned_admin_id", "due_at"),
+        Index("ix_customer_activities_enquiry", "enquiry_id", "created_at"),
+    )
+
+
 class InstagramConnection(Base, TimestampMixin):
     __tablename__ = "instagram_connections"
 
@@ -231,6 +266,12 @@ class BrandAccount(Base, TimestampMixin):
     business_type: Mapped[str] = mapped_column(String(40), nullable=False, default="brand")
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
     website_url: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    state: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    country: Mapped[str] = mapped_column(String(100), nullable=False, default="India")
+    phone: Mapped[str] = mapped_column(String(20), nullable=False, default="")
+    category: Mapped[str] = mapped_column(String(120), nullable=False, default="")
+    logo_path: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     city: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     registration_reference: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     verification_status: Mapped[str] = mapped_column(String(20), nullable=False, default="pending")
@@ -293,6 +334,15 @@ class CreatorProfile(Base, TimestampMixin):
     category: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     location: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     portfolio_url: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    state: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    country: Mapped[str] = mapped_column(String(100), nullable=False, default="India")
+    phone: Mapped[str] = mapped_column(String(20), nullable=False, default="")
+    languages: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    interests: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    profile_image_path: Mapped[str] = mapped_column(String(300), nullable=False, default="")
+    website_url: Mapped[str] = mapped_column(String(500), nullable=False, default="")
+    availability: Mapped[str] = mapped_column(String(30), nullable=False, default="available")
+    onboarding_completed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     platforms: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     audience_data: Mapped[dict] = mapped_column(JSON, nullable=False, default=dict)
     audience_source: Mapped[str] = mapped_column(String(30), nullable=False, default="self_reported")
@@ -494,6 +544,11 @@ class BrandCampaign(Base, TimestampMixin):
     target_city: Mapped[str] = mapped_column(String(100), nullable=False, default="")
     target_category: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     target_interests: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    target_state: Mapped[str] = mapped_column(String(100), nullable=False, default="")
+    target_country: Mapped[str] = mapped_column(String(100), nullable=False, default="India")
+    target_languages: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    target_age_groups: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
+    deliverables: Mapped[list] = mapped_column(JSON, nullable=False, default=list)
     creator_required: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
     budget_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     creator_budget_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
@@ -692,7 +747,7 @@ class Enquiry(Base, TimestampMixin):
     number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False, index=True)
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     seller_id: Mapped[str] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False)
-    status: Mapped[str] = mapped_column(String(30), nullable=False, default="submitted")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="submitted")
     enquiry_type: Mapped[str] = mapped_column(String(30), nullable=False, default="product")
     buyer_type: Mapped[str] = mapped_column(String(20), nullable=False, default="individual")
     message: Mapped[str] = mapped_column(Text, nullable=False, default="")
@@ -713,6 +768,17 @@ class Enquiry(Base, TimestampMixin):
     idempotency_key: Mapped[str] = mapped_column(String(80), nullable=False)
     submission_id: Mapped[str] = mapped_column(String(36), nullable=False, default=new_id, index=True)
     source: Mapped[str] = mapped_column(String(20), nullable=False, default="web")
+    admin_lead_status: Mapped[str] = mapped_column(
+        String(30), nullable=False, default="new"
+    )
+    admin_priority: Mapped[str] = mapped_column(String(20), nullable=False, default="normal")
+    admin_assigned_user_id: Mapped[str | None] = mapped_column(
+        ForeignKey(
+            "users.id",
+            ondelete="SET NULL",
+            name="fk_enquiries_admin_assigned_user_id",
+        )
+    )
     estimated_total_paise: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     viewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     delivered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -726,6 +792,7 @@ class Enquiry(Base, TimestampMixin):
         UniqueConstraint("customer_id", "seller_id", "idempotency_key", name="uq_enquiry_idempotency"),
         Index("ix_enquiries_seller_status", "seller_id", "status"),
         Index("ix_enquiries_customer", "customer_id", "created_at"),
+        Index("ix_enquiries_admin_pipeline", "admin_lead_status", "admin_priority", "created_at"),
     )
 
 
@@ -781,7 +848,7 @@ class Requirement(Base, TimestampMixin):
     __tablename__ = "requirements"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False, index=True)
+    number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False)
     customer_id: Mapped[str] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     category_id: Mapped[str | None] = mapped_column(ForeignKey("categories.id", ondelete="SET NULL"))
     title: Mapped[str] = mapped_column(String(180), nullable=False)
@@ -956,10 +1023,10 @@ class SellerWebsite(Base, TimestampMixin):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     seller_id: Mapped[str] = mapped_column(
-        ForeignKey("sellers.id", ondelete="CASCADE"), unique=True, nullable=False, index=True
+        ForeignKey("sellers.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
-    slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    slug: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     description: Mapped[str] = mapped_column(Text, nullable=False, default="")
     mode: Mapped[str] = mapped_column(String(20), nullable=False, default="minuteway")
     external_url: Mapped[str] = mapped_column(String(400), nullable=False, default="")
@@ -1028,8 +1095,8 @@ class Order(Base, TimestampMixin):
     __tablename__ = "orders"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False, index=True)
-    public_token: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
+    number: Mapped[str] = mapped_column(String(24), unique=True, nullable=False)
+    public_token: Mapped[str] = mapped_column(String(48), unique=True, nullable=False)
     seller_id: Mapped[str] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False)
     website_id: Mapped[str | None] = mapped_column(ForeignKey("seller_websites.id", ondelete="SET NULL"))
     customer_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
@@ -1108,7 +1175,7 @@ class ExternalCheckoutReferral(Base, TimestampMixin):
     __tablename__ = "external_checkout_referrals"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(40), unique=True, nullable=False)
     seller_id: Mapped[str] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False)
     website_id: Mapped[str | None] = mapped_column(ForeignKey("seller_websites.id", ondelete="SET NULL"))
     product_id: Mapped[str | None] = mapped_column(ForeignKey("products.id", ondelete="SET NULL"))
@@ -1140,9 +1207,9 @@ class ExternalOrderEvent(Base):
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
     referral_id: Mapped[str] = mapped_column(
-        ForeignKey("external_checkout_referrals.id", ondelete="CASCADE"), nullable=False, index=True
+        ForeignKey("external_checkout_referrals.id", ondelete="CASCADE"), nullable=False
     )
-    event_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False, index=True)
+    event_key: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
     event_type: Mapped[str] = mapped_column(String(40), nullable=False)
     supplier_order_id: Mapped[str] = mapped_column(String(120), nullable=False, default="")
     order_status: Mapped[str] = mapped_column(String(30), nullable=False, default="")
@@ -1176,7 +1243,7 @@ class EnquiryHandoff(Base):
     __tablename__ = "enquiry_handoffs"
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=new_id)
-    token: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
+    token: Mapped[str] = mapped_column(String(48), unique=True, nullable=False)
     enquiry_id: Mapped[str] = mapped_column(ForeignKey("enquiries.id", ondelete="CASCADE"), nullable=False)
     seller_id: Mapped[str] = mapped_column(ForeignKey("sellers.id", ondelete="CASCADE"), nullable=False)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

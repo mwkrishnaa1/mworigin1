@@ -218,6 +218,7 @@ def create_enquiries(
         created.append(enquiry)
         trust.recompute_seller_stats(db, seller)
         enquiry.status = "delivered_to_seller"
+        enquiry.admin_lead_status = "contact_pending"
         enquiry.delivered_at = utcnow()
         record_event(
             db,
@@ -370,6 +371,7 @@ def cancel_enquiry(enquiry_id: str, user: CurrentUser, db: Session = Depends(get
         raise ValidationError("This enquiry can no longer be cancelled")
     previous = enquiry.status
     enquiry.status = "cancelled"
+    enquiry.admin_lead_status = "closed"
     enquiry.closed_at = utcnow()
     record_event(
         db,

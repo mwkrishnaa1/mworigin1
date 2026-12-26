@@ -141,8 +141,11 @@ export default function AdvertiserAds() {
       <div className="grid-4 mb-2">
         <div className="card"><div className="small muted">Impressions</div><strong>{analytics.data?.impressions ?? 0}</strong></div>
         <div className="card"><div className="small muted">Viewable impressions</div><strong>{analytics.data?.viewable_impressions ?? 0}</strong></div>
+        <div className="card"><div className="small muted">Unique impression sessions</div><strong>{analytics.data?.unique_impression_sessions ?? 0}</strong></div>
         <div className="card"><div className="small muted">Clicks</div><strong>{analytics.data?.clicks ?? 0}</strong></div>
+        <div className="card"><div className="small muted">Unique click sessions</div><strong>{analytics.data?.unique_click_sessions ?? 0}</strong></div>
         <div className="card"><div className="small muted">CTR</div><strong>{analytics.data?.ctr_percent ?? 0}%</strong></div>
+        <div className="card"><div className="small muted">Unique-session CTR</div><strong>{analytics.data?.session_ctr_percent ?? 0}%</strong></div>
         <div className="card"><div className="small muted">Enquiries</div><strong>{analytics.data?.enquiries ?? 0}</strong></div>
         <div className="card"><div className="small muted">Supplier referrals</div><strong>{analytics.data?.referrals ?? 0}</strong></div>
         <div className="card"><div className="small muted">Supplier-reported orders</div><strong>{analytics.data?.supplier_reported_orders ?? 0}</strong></div>
@@ -150,6 +153,7 @@ export default function AdvertiserAds() {
         <div className="card"><div className="small muted">Verified orders</div><strong>{analytics.data?.verified_orders ?? 0}</strong></div>
         <div className="card"><div className="small muted">Recorded spend</div><strong>{formatINR(analytics.data?.spend_paise ?? 0)}</strong></div>
       </div>
+      <p className="small muted">Unique counts are browser-session estimates; older events or sessions without an identifier are not included. They do not represent verified individual people.</p>
 
       <div className="alert alert-info mb-2">
         Campaigns need Mworigin review and manually reconciled funding before they can run. No online payment is collected. Creator fees and affiliate commissions are separate from ad spend.

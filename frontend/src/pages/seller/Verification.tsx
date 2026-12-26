@@ -12,6 +12,7 @@ export default function SellerVerification() {
   const [form, setForm] = useState({ business_type: '', gstin: '', pan: '', address_proof_path: '', id_proof_path: '', notes: '' })
   const [message, setMessage] = useState('')
   const [submitError, setSubmitError] = useState('')
+  const [documentError, setDocumentError] = useState('')
   const [busy, setBusy] = useState(false)
 
   function update(field: string, value: string) {
@@ -26,6 +27,15 @@ export default function SellerVerification() {
       update(field, result.path)
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : 'Could not upload document')
+    }
+  }
+
+  async function downloadDocument(path: string) {
+    setDocumentError('')
+    try {
+      await api.download(path)
+    } catch (err) {
+      setDocumentError(err instanceof Error ? err.message : 'Could not access verification document')
     }
   }
 
@@ -54,7 +64,7 @@ export default function SellerVerification() {
         <div><h1>Business verification</h1><p>Verification is reviewed manually. It is not a payment guarantee.</p></div>
         <StatusBadge status={data?.seller_status ?? 'unverified'} />
       </div>
-      <ErrorNote message={error || submitError} />
+      <ErrorNote message={error || submitError || documentError} />
       {message ? <div className="alert alert-success mb-2">{message}</div> : null}
       {request ? (
         <div className="card mb-2">
@@ -65,6 +75,12 @@ export default function SellerVerification() {
             {request.gstin ? <span>GSTIN {request.gstin}</span> : null}
           </div>
           {request.rejection_reason ? <div className="alert alert-error mt-2">{request.rejection_reason}</div> : null}
+          {request.address_proof_path || request.id_proof_path ? (
+            <div className="row mt-2">
+              {request.address_proof_path ? <button className="btn btn-ghost btn-sm" onClick={() => void downloadDocument(request.address_proof_path)}>Download address proof</button> : null}
+              {request.id_proof_path ? <button className="btn btn-ghost btn-sm" onClick={() => void downloadDocument(request.id_proof_path)}>Download ID proof</button> : null}
+            </div>
+          ) : null}
         </div>
       ) : null}
       {data?.seller_status === 'pending' ? (
@@ -75,8 +91,8 @@ export default function SellerVerification() {
             <div className="field"><label>Business type</label><select value={form.business_type} onChange={(event) => update('business_type', event.target.value)}><option value="">Select</option><option>Proprietorship</option><option>Partnership</option><option>Private Limited</option><option>LLP</option><option>Other</option></select></div>
             <div className="field"><label>GSTIN</label><input value={form.gstin} onChange={(event) => update('gstin', event.target.value)} /></div>
             <div className="field"><label>PAN</label><input value={form.pan} onChange={(event) => update('pan', event.target.value)} /></div>
-            <div className="field"><label>Address proof</label><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload('address_proof_path', file) }} />{form.address_proof_path ? <span className="hint">Uploaded: {form.address_proof_path}</span> : null}</div>
-            <div className="field"><label>ID proof</label><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload('id_proof_path', file) }} />{form.id_proof_path ? <span className="hint">Uploaded: {form.id_proof_path}</span> : null}</div>
+            <div className="field"><label>Address proof</label><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload('address_proof_path', file) }} />{form.address_proof_path ? <span className="hint">Uploaded securely; submit the request to enable review access.</span> : null}</div>
+            <div className="field"><label>ID proof</label><input type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => { const file = event.target.files?.[0]; if (file) void upload('id_proof_path', file) }} />{form.id_proof_path ? <span className="hint">Uploaded securely; submit the request to enable review access.</span> : null}</div>
             <div className="field full"><label>Notes</label><textarea value={form.notes} onChange={(event) => update('notes', event.target.value)} placeholder="Anything the reviewer should know." /></div>
           </div>
           <div className="disclaimer">Provide at least one of GSTIN, PAN or an ID proof. Verification confirms business identity only; it does not guarantee any transaction.</div>

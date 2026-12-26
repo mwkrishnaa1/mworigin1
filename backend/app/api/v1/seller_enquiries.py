@@ -88,6 +88,7 @@ def detail(enquiry_id: str, seller: CurrentSeller, user: CurrentUser, db: Sessio
     if enquiry.status in ("submitted", "delivered_to_seller"):
         previous = enquiry.status
         enquiry.status = "viewed"
+        enquiry.admin_lead_status = "contact_pending"
         enquiry.viewed_at = utcnow()
         record_event(
             db,
@@ -215,6 +216,7 @@ def create_quote(
         )
     previous = enquiry.status
     enquiry.status = "quotation_sent"
+    enquiry.admin_lead_status = "quotation_received"
     enquiry.responded_at = utcnow()
     enquiry.quoted_at = utcnow()
     record_event(
@@ -281,6 +283,7 @@ def add_message(
     if enquiry.status in ("submitted", "delivered_to_seller"):
         previous = enquiry.status
         enquiry.status = "viewed"
+        enquiry.admin_lead_status = "contact_pending"
         enquiry.viewed_at = utcnow()
         record_event(
             db,

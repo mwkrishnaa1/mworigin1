@@ -46,6 +46,7 @@ import SellerWebsitePreview from './pages/seller/WebsitePreview'
 import SellerApps from './pages/seller/Apps'
 import SellerAnalytics from './pages/seller/Analytics'
 import AdminDashboard from './pages/admin/Dashboard'
+import AdminCustomers from './pages/admin/Customers'
 import AdminSellers from './pages/admin/Sellers'
 import AdminVerifications from './pages/admin/Verifications'
 import AdminReports from './pages/admin/Reports'
@@ -229,6 +230,8 @@ export default function App() {
 
       <Route path="admin" element={<RequireAuth roles={['admin']}><AdminLayout /></RequireAuth>}>
         <Route index element={<AdminDashboard />} />
+        <Route path="customers" element={<AdminCustomers />} />
+        <Route path="customers/:customerId" element={<AdminCustomers />} />
         <Route path="sellers" element={<AdminSellers />} />
         <Route path="verifications" element={<AdminVerifications />} />
         <Route path="reports" element={<AdminReports />} />

@@ -622,7 +622,6 @@ export function WebsiteView({ data, preview = false }: { data: PublicWebsite; pr
             <div><span>Business type</span><strong>{sellerTypeLabel(seller.seller_type)}</strong></div>
             <div><span>Location</span><strong>{seller.city || 'India'}{seller.state ? `, ${seller.state}` : ''}</strong></div>
             {seller.year_established ? <div><span>Established</span><strong>{seller.year_established}</strong></div> : null}
-            {seller.gstin ? <div><span>GSTIN</span><strong>{seller.gstin}</strong></div> : null}
             {website.checkout_url ? <div><span>Checkout</span><strong>Seller website</strong></div> : null}
           </div>
         </div>

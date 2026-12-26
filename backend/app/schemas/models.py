@@ -25,6 +25,7 @@ from app.core.constants import (
     WHATSAPP_MODES,
     canonical_seller_type,
 )
+from app.core.webhook_urls import parse_webhook_url
 
 T = TypeVar("T")
 
@@ -66,6 +67,15 @@ def _http_url(value: str) -> str:
     if value and not value.startswith(("http://", "https://")):
         raise ValueError("URL must start with http:// or https://")
     return value
+
+
+def _validate_app_webhook_config(config: dict) -> None:
+    target = config.get("webhook_url")
+    if target in (None, ""):
+        return
+    if not isinstance(target, str):
+        raise ValueError("webhook_url must be a string")
+    parse_webhook_url(target)
 
 
 class RegisterIn(BaseModel):
@@ -200,7 +210,6 @@ class SellerCard(ORMModel):
     id: str
     slug: str
     business_name: str
-    owner_name: str
     seller_type: str
     city: str
     state: str
@@ -217,22 +226,23 @@ class SellerCard(ORMModel):
 
 class SellerOut(SellerCard):
     description: str
-    pincode: str
-    address: str
     phone: str
     whatsapp_number: str
     website_url: str
     banner_path: str
-    gstin: str
-    pan: str
     employees: int | None
     avg_response_minutes: float
-    status: str
-    lat: float | None
-    lng: float | None
 
 
 class SellerPrivateOut(SellerOut):
+    owner_name: str
+    pincode: str
+    address: str
+    gstin: str
+    pan: str
+    status: str
+    lat: float | None
+    lng: float | None
     notification_email: str
     notify_email: bool
     notify_whatsapp: bool
@@ -391,8 +401,6 @@ class PublicWebsiteProduct(BaseModel):
     unit: str
     product_type: str
     stock_status: str
-    track_inventory: bool = False
-    stock_quantity: int = 0
     image_path: str = ""
     category_name: str = ""
     trust_id: str = ""
@@ -728,6 +736,13 @@ class ProductOut(ORMModel):
     seller: SellerCard | None = None
     category: CategoryOut | None = None
     promotions: list["ApprovedPromotionOut"] = Field(default_factory=list)
+
+
+class ProductPublicOut(ProductOut):
+    track_inventory: bool = Field(default=False, exclude=True)
+    stock_quantity: int = Field(default=0, exclude=True)
+    gst_rate: float = Field(default=0, exclude=True)
+    hsn_code: str = Field(default="", exclude=True)
 
 
 class CreatorRateIn(BaseModel):
@@ -1145,6 +1160,10 @@ class CatalogueOut(ORMModel):
     product_count: int = 0
     products: list[ProductOut] = Field(default_factory=list)
     seller: SellerCard | None = None
+
+
+class PublicCatalogueOut(CatalogueOut):
+    products: list[ProductPublicOut] = Field(default_factory=list)
 
 
 class BasketItemIn(BaseModel):
@@ -1639,6 +1658,48 @@ class CrmFollowUpIn(BaseModel):
     due_at: datetime
 
 
+class AdminCustomerActivityIn(BaseModel):
+    activity_type: Literal["note", "follow_up", "call_outcome", "customer_response"]
+    summary: str = Field(min_length=2, max_length=200)
+    details: str = Field(default="", max_length=4000)
+    enquiry_id: str | None = Field(default=None, max_length=36)
+    order_id: str | None = Field(default=None, max_length=36)
+    assigned_admin_id: str | None = Field(default=None, max_length=36)
+    due_at: datetime | None = None
+
+    @model_validator(mode="after")
+    def validate_follow_up(self):
+        if self.activity_type == "follow_up" and self.due_at is None:
+            raise ValueError("A follow-up requires a due date")
+        return self
+
+
+class AdminCustomerAssignIn(BaseModel):
+    assigned_admin_id: str | None
+
+
+class AdminCustomerUpdateIn(BaseModel):
+    name: str | None = Field(default=None, min_length=2, max_length=120)
+    phone: str | None = Field(default=None, max_length=20)
+    is_active: bool | None = None
+
+
+class AdminLeadUpdateIn(BaseModel):
+    lead_status: Literal[
+        "new",
+        "contact_pending",
+        "contacted",
+        "interested",
+        "quotation_received",
+        "negotiation",
+        "converted",
+        "not_interested",
+        "closed",
+    ] | None = None
+    priority: Literal["low", "normal", "high", "urgent"] | None = None
+    assigned_admin_id: str | None = Field(default=None, max_length=36)
+
+
 class InstagramConnectionIn(BaseModel):
     instagram_account_id: str = Field(min_length=1, max_length=200)
     page_id: str = Field(default="", max_length=200)
@@ -1858,6 +1919,12 @@ class AppInstallIn(BaseModel):
     scopes: list[str] = Field(default_factory=list)
     config: dict = Field(default_factory=dict)
 
+    @field_validator("config")
+    @classmethod
+    def valid_webhook_target(cls, value: dict) -> dict:
+        _validate_app_webhook_config(value)
+        return value
+
 
 class AppInstallationUpdateIn(BaseModel):
     enabled: bool | None = None
@@ -1874,6 +1941,13 @@ class AppInstallationUpdateIn(BaseModel):
         if bad:
             raise ValueError(f"Unknown scopes: {bad}")
         return sorted(set(value))
+
+    @field_validator("config")
+    @classmethod
+    def valid_webhook_target(cls, value: dict | None) -> dict | None:
+        if value is not None:
+            _validate_app_webhook_config(value)
+        return value
 
 
 class AppInstallationOut(BaseModel):
@@ -2088,7 +2162,8 @@ class WebhookCreateIn(BaseModel):
     @field_validator("url")
     @classmethod
     def valid_url(cls, value: str) -> str:
-        return _http_url(value)
+        parse_webhook_url(value)
+        return value
 
 
 class WebhookOut(BaseModel):

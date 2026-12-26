@@ -149,6 +149,12 @@ def _with_counts(db: Session, post: CreatorPost, profile: CreatorProfile, viewer
     return data
 
 
+def _public_post_data(db: Session, post: CreatorPost, profile: CreatorProfile, viewer: User | None) -> dict:
+    data = _with_counts(db, post, profile, viewer)
+    data.pop("moderation_note", None)
+    return data
+
+
 def _create_post(
     db: Session,
     user: User,
@@ -278,7 +284,7 @@ def public_creator_feed(
         query = query.filter(CreatorPost.content_type == content_type)
     rows = query.order_by(CreatorPost.created_at.desc()).limit(limit).all()
     return [
-        _with_counts(db, post, profile, user)
+        _public_post_data(db, post, profile, user)
         for post, profile in rows
         if _can_view(db, post, profile, user)
     ]
@@ -373,7 +379,7 @@ def public_creator_profile(
             CreatorFollow.creator_id == profile.id,
         ).first()),
         "posts": [
-            _with_counts(db, post, profile, user)
+            _public_post_data(db, post, profile, user)
             for post in posts
             if _can_view(db, post, profile, user)
         ],

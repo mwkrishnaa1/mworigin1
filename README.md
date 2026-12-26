@@ -6,6 +6,9 @@ MinuteWay is a greenfield, full-stack **B2B + B2C discovery and commerce platfor
 
 This repository is a clean rebuild. It does **not** reuse the previous MinuteWay frontend, backend, database schema or demo data.
 
+For the current implementation state, verification evidence, pending tasks and next-agent
+instructions, start with [MWORIGIN_NEXT_AGENT_HANDOVER.md](MWORIGIN_NEXT_AGENT_HANDOVER.md).
+
 The product has separate Seller Commerce, Brand marketing and Creator experiences sharing
 MinuteWay identities and authorized canonical business/product/campaign records. See
 [`PROJECT_HANDOVER.md`](PROJECT_HANDOVER.md) for the current implementation status, setup,

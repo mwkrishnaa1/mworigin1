@@ -1,5 +1,5 @@
 from app.models import Enquiry, Seller
-from tests.conftest import auth_headers, create_product, register
+from tests.conftest import auth_headers, create_product, make_admin, register
 
 
 def setup_market(client):
@@ -66,7 +66,7 @@ def test_multi_seller_enquiry_split_and_idempotency(client):
     assert inbox_one["items"][0]["id"] != inbox_two["items"][0]["id"]
 
 
-def test_quote_message_and_whatsapp_flow(client):
+def test_quote_message_and_whatsapp_flow(client, db):
     (_, h1, p1, _), _ = setup_market(client)
     customer = register(client, email="quote-buyer@example.com", name="Quote Buyer")
     ch = auth_headers(customer["id"], "customer")
@@ -95,6 +95,13 @@ def test_quote_message_and_whatsapp_flow(client):
     assert quote.status_code == 201, quote.text
     assert quote.json()["subtotal_paise"] == created["estimated_total_paise"]
     assert quote.json()["total_paise"] == quote.json()["subtotal_paise"] + 15000
+    admin = make_admin(db)
+    customer_360 = client.get(
+        f"/api/v1/admin/customers/{customer['id']}",
+        headers=auth_headers(admin.id, "admin"),
+    )
+    assert customer_360.status_code == 200
+    assert customer_360.json()["enquiries"][0]["lead_status"] == "quotation_received"
 
     customer_view = client.get(f"/api/v1/enquiries/{created['id']}", headers=ch)
     assert customer_view.status_code == 200

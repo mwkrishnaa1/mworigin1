@@ -77,7 +77,7 @@ export interface Seller {
   id: string
   slug: string
   business_name: string
-  owner_name: string
+  owner_name?: string
   seller_type: string
   city: string
   state: string
@@ -156,11 +156,11 @@ export interface Product {
   moq: number
   unit: string
   stock_status: string
-  track_inventory: boolean
-  stock_quantity: number
+  track_inventory?: boolean
+  stock_quantity?: number
   city: string
-  gst_rate: number
-  hsn_code: string
+  gst_rate?: number
+  hsn_code?: string
   lead_time_days: number
   payment_terms: string
   sample_available: boolean
@@ -406,6 +406,8 @@ export interface AdAnalyticsRecord {
   impressions: number
   viewable_impressions: number
   clicks: number
+  unique_impression_sessions: number
+  unique_click_sessions: number
   enquiries: number
   referrals: number
   orders: number
@@ -414,6 +416,8 @@ export interface AdAnalyticsRecord {
   platform_recorded_orders: number
   unverified_orders: number
   ctr_percent: number
+  session_ctr_percent: number
+  unique_metrics_scope: string
   spend_paise: number
   cpc_paise: number | null
   cpm_paise: number | null
@@ -879,8 +883,6 @@ export interface PublicWebsiteProduct {
   unit: string
   product_type: string
   stock_status: string
-  track_inventory: boolean
-  stock_quantity: number
   image_path: string
   category_name: string
   trust_id: string
@@ -919,8 +921,6 @@ export interface SellerTrust {
   response_rate: number
   avg_response_minutes: number
   total_enquiries: number
-  open_reports: number
-  resolved_reports: number
   signals: string[]
   trust_ledger: SellerTrustBadge
 }

@@ -13,7 +13,7 @@ def _s3_enabled() -> bool:
     return bool(settings.s3_bucket and settings.s3_access_key and settings.s3_secret_key)
 
 
-def save_image(upload: UploadFile, folder: str = "products") -> str:
+def read_image_upload(upload: UploadFile) -> tuple[bytes, str]:
     content_type = (upload.content_type or "").lower()
     if content_type not in ALLOWED:
         raise ValidationError("Only JPEG, PNG or WebP images are allowed")
@@ -22,6 +22,11 @@ def save_image(upload: UploadFile, folder: str = "products") -> str:
         raise ValidationError(f"Image must be smaller than {settings.max_upload_bytes // (1024 * 1024)} MB")
     if not data:
         raise ValidationError("Empty file")
+    return data, content_type
+
+
+def save_image(upload: UploadFile, folder: str = "products") -> str:
+    data, content_type = read_image_upload(upload)
     name = f"{folder}/{secrets.token_hex(16)}{ALLOWED[content_type]}"
 
     if _s3_enabled():

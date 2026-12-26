@@ -41,7 +41,6 @@ export function ProductCard({ product }: { product: Product }) {
           <StatusBadge status={product.product_type} />
           {product.category ? <span className="badge">{product.category.name}</span> : null}
           {seller?.verification_status === 'verified' ? <span className="verified small">✓ Verified</span> : null}
-          {product.gst_rate ? <span className="badge">GST</span> : null}
           {product.lead_time_days ? <span className="badge">{product.lead_time_days}d dispatch</span> : null}
           {product.stock_status !== 'in_stock' ? <span className="badge badge-amber">{product.stock_status.replace('_', ' ')}</span> : null}
           {product.promotions?.length ? <span className="badge badge-amber">Creator collaboration</span> : null}

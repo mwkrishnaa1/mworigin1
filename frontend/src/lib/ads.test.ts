@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { clearAdClick, currentAdClickId, rememberAdClick, resolveAdSlot } from './ads'
+import { clearAdClick, currentAdClickId, currentAdVisitorId, rememberAdClick, resolveAdSlot } from './ads'
 
 const readySlot = {
   enabled: true,
@@ -15,6 +15,15 @@ describe('resolveAdSlot', () => {
     expect(resolveAdSlot(readySlot)).toEqual({
       clientId: 'ca-pub-1234567890123456',
       slotId: '1234567890',
+    })
+
+    describe('currentAdVisitorId', () => {
+      it('reuses an ephemeral visitor id for the browser session', () => {
+        sessionStorage.removeItem('mw:ad-visitor-id')
+        const first = currentAdVisitorId()
+        expect(first).toMatch(/^[0-9a-f-]{36}$/i)
+        expect(currentAdVisitorId()).toBe(first)
+      })
     })
 
     describe('ad click attribution storage', () => {

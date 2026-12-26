@@ -1,5 +1,10 @@
 # MinuteWay Project Handover
 
+> **Superseded snapshot:** For current branch, Alembic head, verified work, outstanding tasks and
+> continuation instructions, read [MWORIGIN_NEXT_AGENT_HANDOVER.md](MWORIGIN_NEXT_AGENT_HANDOVER.md)
+> and [MWORIGIN_COMPLETION_TRACKER.md](MWORIGIN_COMPLETION_TRACKER.md). The historical status,
+> migration-head and test-count statements below may be stale.
+
 This document is the working handoff for the next maintainer/AI agent. It describes the complete
 MinuteWay project snapshot transferred to this repository; it does not claim that all seven product
 phases or production integrations are complete.

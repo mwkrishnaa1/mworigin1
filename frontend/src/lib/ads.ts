@@ -13,6 +13,16 @@ export interface ResolvedAdSlot {
 }
 
 const adClickStorageKey = 'mw:ad-click-id'
+const adVisitorStorageKey = 'mw:ad-visitor-id'
+
+export function currentAdVisitorId(): string {
+  let visitorId = sessionStorage.getItem(adVisitorStorageKey)
+  if (!visitorId) {
+    visitorId = crypto.randomUUID()
+    sessionStorage.setItem(adVisitorStorageKey, visitorId)
+  }
+  return visitorId
+}
 
 export function rememberAdClick(eventId: string) {
   sessionStorage.setItem(adClickStorageKey, eventId)

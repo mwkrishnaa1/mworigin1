@@ -436,6 +436,7 @@ export function AdminLayout() {
       title="Admin console"
       nav={[
         { to: '/admin', label: 'Overview', icon: 'grid' },
+        { to: '/admin/customers', label: 'Customers & CRM', icon: 'user' },
         { to: '/admin/sellers', label: 'Sellers', icon: 'store' },
         { to: '/admin/verifications', label: 'Verification queue', icon: 'badge' },
         { to: '/admin/brands', label: 'Brand verification', icon: 'store' },

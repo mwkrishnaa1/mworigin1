@@ -1,14 +1,18 @@
+import csv
+import io
 import math
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, time, timedelta, timezone
+from typing import Literal
 
-from fastapi import APIRouter, Depends, Query
-from sqlalchemy import func, or_
-from sqlalchemy.orm import Session
+from fastapi import APIRouter, Depends, Query, Request
+from fastapi.responses import Response, StreamingResponse
+from sqlalchemy import case, func, or_
+from sqlalchemy.orm import Session, aliased
 
 from app.core.db import get_db
 from app.core.deps import CurrentAdmin
 from app.core.errors import NotFound, ValidationError
-from app.core.utils import paginate, unique_slug, utcnow
+from app.core.utils import mask_email, mask_phone, paginate, unique_slug, utcnow
 from app.models import (
     App,
     AppInstallation,
@@ -21,15 +25,22 @@ from app.models import (
     CreatorModerationAppeal,
     CreatorPost,
     CreatorProfile,
+    CustomerActivity,
     Enquiry,
+    EnquiryEvent,
+    EnquiryItem,
+    EnquiryMessage,
     CreatorPost,
-    CreatorProfile,
     ExternalCheckoutReferral,
     IntegrationConnection,
     IntegrationLead,
     IntegrationProductMap,
     Order,
+    OrderEvent,
+    OrderItem,
     Product,
+    Quotation,
+    QuotationItem,
     Report,
     Seller,
     SellerWebsite,
@@ -47,6 +58,10 @@ from app.schemas.models import (
     CategoryCreateIn,
     CategoryOut,
     CategoryUpdateIn,
+    AdminCustomerAssignIn,
+    AdminCustomerActivityIn,
+    AdminCustomerUpdateIn,
+    AdminLeadUpdateIn,
     CreatorModerationDecisionIn,
     CreatorPostReviewIn,
     MessageOut,
@@ -65,6 +80,10 @@ from app.schemas.models import (
 from app.services import audit
 from app.services.notifications import notify
 from app.services.trust_engine import record_seller_verification
+from app.services.verification_documents import (
+    verification_document_response,
+    verification_output,
+)
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -585,6 +604,926 @@ def users(
     return Page[dict](items=items, total=total, page=page, page_size=page_size, pages=pages)
 
 
+def _customer_rollup(db: Session):
+    enquiry_count = (
+        db.query(func.count(Enquiry.id))
+        .filter(Enquiry.customer_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    order_count = (
+        db.query(func.count(Order.id))
+        .filter(Order.customer_user_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    latest_enquiry = (
+        db.query(func.max(Enquiry.created_at))
+        .filter(Enquiry.customer_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    latest_order = (
+        db.query(func.max(Order.placed_at))
+        .filter(Order.customer_user_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    latest_crm_activity = (
+        db.query(func.max(CustomerActivity.created_at))
+        .filter(CustomerActivity.customer_user_id == User.id)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    last_activity = func.coalesce(User.last_login_at, User.created_at)
+    for activity_at in (latest_enquiry, latest_order, latest_crm_activity):
+        last_activity = case(
+            (activity_at.is_not(None) & (activity_at > last_activity), activity_at),
+            else_=last_activity,
+        )
+
+    first_enquiry_source = (
+        db.query(Enquiry.source)
+        .filter(Enquiry.customer_id == User.id, Enquiry.source != "")
+        .order_by(Enquiry.created_at.asc())
+        .limit(1)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    first_order_source = (
+        db.query(Order.source)
+        .filter(Order.customer_user_id == User.id, Order.source != "")
+        .order_by(Order.placed_at.asc())
+        .limit(1)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    source = func.coalesce(
+        func.nullif(first_enquiry_source, ""),
+        func.nullif(first_order_source, ""),
+        "unknown",
+    )
+    latest_order_city = (
+        db.query(Order.shipping_city)
+        .filter(Order.customer_user_id == User.id, Order.shipping_city != "")
+        .order_by(Order.placed_at.desc())
+        .limit(1)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    latest_enquiry_city = (
+        db.query(Enquiry.delivery_city)
+        .filter(Enquiry.customer_id == User.id, Enquiry.delivery_city != "")
+        .order_by(Enquiry.created_at.desc())
+        .limit(1)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    latest_order_state = (
+        db.query(Order.shipping_state)
+        .filter(Order.customer_user_id == User.id, Order.shipping_state != "")
+        .order_by(Order.placed_at.desc())
+        .limit(1)
+        .correlate(User)
+        .scalar_subquery()
+    )
+    city = func.coalesce(latest_order_city, latest_enquiry_city, "")
+    return {
+        "enquiry_count": enquiry_count,
+        "order_count": order_count,
+        "last_activity": last_activity,
+        "source": source,
+        "city": city,
+        "state": func.coalesce(latest_order_state, ""),
+    }
+
+
+def _customer_list_query(
+    db: Session,
+    *,
+    q: str | None,
+    status: str | None,
+    source: str | None,
+    city: str | None,
+    state: str | None,
+    date_from: date | None,
+    date_to: date | None,
+):
+    if date_from and date_to and date_from > date_to:
+        raise ValidationError("date_from must be on or before date_to.")
+    rollup = _customer_rollup(db)
+    duplicate_user = aliased(User)
+    duplicate_count = (
+        db.query(func.count(duplicate_user.id))
+        .filter(
+            duplicate_user.role == "customer",
+            duplicate_user.id != User.id,
+            duplicate_user.phone == User.phone,
+            User.phone != "",
+        )
+        .correlate(User)
+        .scalar_subquery()
+    )
+    query = db.query(
+        User,
+        rollup["enquiry_count"].label("enquiry_count"),
+        rollup["order_count"].label("order_count"),
+        rollup["last_activity"].label("last_activity"),
+        rollup["source"].label("source"),
+        rollup["city"].label("city"),
+        rollup["state"].label("state"),
+        duplicate_count.label("possible_duplicate_count"),
+    ).filter(User.role == "customer")
+
+    if q:
+        term = f"%{q.strip()}%"
+        query = query.filter(
+            or_(
+                User.id.ilike(term),
+                User.name.ilike(term),
+                User.email.ilike(term),
+                User.phone.ilike(term),
+            )
+        )
+    if status:
+        active_since = utcnow() - timedelta(days=30)
+        engagement_status = case(
+            (User.is_active.is_(False), "suspended"),
+            (rollup["last_activity"] >= active_since, "active"),
+            else_="inactive",
+        )
+        query = query.filter(engagement_status == status)
+    if source:
+        if source == "unknown":
+            has_enquiry_source = db.query(Enquiry.id).filter(
+                Enquiry.customer_id == User.id, Enquiry.source != ""
+            ).exists()
+            has_order_source = db.query(Order.id).filter(
+                Order.customer_user_id == User.id, Order.source != ""
+            ).exists()
+            query = query.filter(~has_enquiry_source, ~has_order_source)
+        else:
+            query = query.filter(rollup["source"] == source)
+    if city:
+        city_like = f"%{city.strip()}%"
+        has_city = db.query(Enquiry.id).filter(
+            Enquiry.customer_id == User.id,
+            Enquiry.delivery_city.ilike(city_like),
+        ).exists() | db.query(Order.id).filter(
+            Order.customer_user_id == User.id,
+            Order.shipping_city.ilike(city_like),
+        ).exists()
+        query = query.filter(has_city)
+    if state:
+        state_like = f"%{state.strip()}%"
+        has_state = db.query(Order.id).filter(
+            Order.customer_user_id == User.id,
+            Order.shipping_state.ilike(state_like),
+        ).exists()
+        query = query.filter(has_state)
+    if date_from:
+        query = query.filter(
+            User.created_at >= datetime.combine(date_from, time.min, tzinfo=timezone.utc)
+        )
+    if date_to:
+        query = query.filter(
+            User.created_at
+            < datetime.combine(date_to + timedelta(days=1), time.min, tzinfo=timezone.utc)
+        )
+    return query.order_by(User.created_at.desc(), User.id), rollup
+
+
+def _csv_safe(value: str) -> str:
+    if value.startswith(("=", "+", "-", "@", "\t", "\r")):
+        return "'" + value
+    return value
+
+
+def _as_utc(value: datetime) -> datetime:
+    return value.replace(tzinfo=timezone.utc) if value.tzinfo is None else value.astimezone(timezone.utc)
+
+
+@router.get("/customers/metrics")
+def customer_metrics(_admin: CurrentAdmin, db: Session = Depends(get_db)):
+    now = utcnow()
+    today_start = datetime.combine(now.date(), time.min, tzinfo=timezone.utc)
+    week_start = now - timedelta(days=7)
+    month_start = datetime(now.year, now.month, 1, tzinfo=timezone.utc)
+    customer_query = db.query(User).filter(User.role == "customer")
+    recent_activity = or_(
+        User.last_login_at >= now - timedelta(days=30),
+        db.query(Enquiry.id)
+        .filter(
+            Enquiry.customer_id == User.id,
+            Enquiry.created_at >= now - timedelta(days=30),
+        )
+        .exists(),
+        db.query(Order.id)
+        .filter(
+            Order.customer_user_id == User.id,
+            Order.placed_at >= now - timedelta(days=30),
+        )
+        .exists(),
+        db.query(CustomerActivity.id)
+        .filter(
+            CustomerActivity.customer_user_id == User.id,
+            CustomerActivity.created_at >= now - timedelta(days=30),
+        )
+        .exists(),
+    )
+    total = customer_query.count()
+    active = customer_query.filter(User.is_active.is_(True), recent_activity).count()
+    inactive = customer_query.filter(User.is_active.is_(True), ~recent_activity).count()
+    repeat_customers = (
+        db.query(Order.customer_user_id)
+        .filter(Order.customer_user_id.is_not(None))
+        .group_by(Order.customer_user_id)
+        .having(func.count(Order.id) >= 2)
+        .count()
+    )
+    open_statuses = (
+        "new",
+        "contact_pending",
+        "contacted",
+        "interested",
+        "quotation_received",
+        "negotiation",
+    )
+    return {
+        "total_customers": total,
+        "new_today": customer_query.filter(User.created_at >= today_start).count(),
+        "new_this_week": customer_query.filter(User.created_at >= week_start).count(),
+        "new_this_month": customer_query.filter(User.created_at >= month_start).count(),
+        "active_customers_30d": active,
+        "inactive_customers_30d": inactive,
+        "suspended_customers": customer_query.filter(User.is_active.is_(False)).count(),
+        "verified_customers": None,
+        "verification_available": False,
+        "total_enquiries": db.query(func.count(Enquiry.id))
+        .join(User, User.id == Enquiry.customer_id)
+        .filter(User.role == "customer")
+        .scalar()
+        or 0,
+        "open_leads": db.query(func.count(Enquiry.id))
+        .filter(Enquiry.admin_lead_status.in_(open_statuses))
+        .scalar()
+        or 0,
+        "converted_leads": db.query(func.count(Enquiry.id))
+        .filter(Enquiry.admin_lead_status == "converted")
+        .scalar()
+        or 0,
+        "repeat_customers": repeat_customers,
+        "active_definition": "At least one login, enquiry, order, or CRM activity in the last 30 days.",
+        "verified_definition": "Unavailable: customer email/mobile verification fields are not implemented.",
+    }
+
+
+@router.get("/customers/export.csv")
+def export_customers(
+    admin: CurrentAdmin,
+    request: Request,
+    db: Session = Depends(get_db),
+    q: str | None = Query(default=None, max_length=120),
+    status: str | None = Query(default=None, pattern="^(active|inactive|suspended)$"),
+    source: str | None = Query(default=None, max_length=40),
+    city: str | None = Query(default=None, max_length=80),
+    state: str | None = Query(default=None, max_length=80),
+    date_from: date | None = None,
+    date_to: date | None = None,
+):
+    query, rollup = _customer_list_query(
+        db,
+        q=q,
+        status=status,
+        source=source,
+        city=city,
+        state=state,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    total = query.order_by(None).count()
+    if total > 10000:
+        raise ValidationError("Narrow the filters to export no more than 10,000 customers.")
+    audit.record(
+        db,
+        admin,
+        "admin.customer_exported",
+        "customer",
+        "",
+        {"row_count": total, "filters": {"status": status, "source": source, "city": city, "state": state}},
+        request.client.host if request.client else "",
+    )
+    db.commit()
+    rows = query.all()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(
+        [
+            "customer_id",
+            "name",
+            "email",
+            "mobile",
+            "account_status",
+            "registered_at",
+            "source",
+            "city",
+            "state",
+            "enquiries",
+            "orders",
+        ]
+    )
+    for user, enquiry_count, order_count, _last_activity, acquisition, customer_city, customer_state, _duplicates in rows:
+        writer.writerow(
+            [
+                user.id,
+                _csv_safe(user.name),
+                _csv_safe(user.email),
+                _csv_safe(user.phone),
+                "active" if user.is_active else "suspended",
+                user.created_at.isoformat(),
+                _csv_safe(acquisition),
+                _csv_safe(customer_city),
+                _csv_safe(customer_state),
+                enquiry_count,
+                order_count,
+            ]
+        )
+    content = output.getvalue()
+    output.close()
+    return StreamingResponse(
+        iter([content]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="minuteway-customers.csv"'},
+    )
+
+
+@router.get("/customers", response_model=Page[dict])
+def admin_customers(
+    admin: CurrentAdmin,
+    request: Request,
+    db: Session = Depends(get_db),
+    q: str | None = Query(default=None, max_length=120),
+    status: str | None = Query(default=None, pattern="^(active|inactive|suspended)$"),
+    source: str | None = Query(default=None, max_length=40),
+    city: str | None = Query(default=None, max_length=80),
+    state: str | None = Query(default=None, max_length=80),
+    date_from: date | None = None,
+    date_to: date | None = None,
+    page: int = Query(default=1, ge=1),
+    page_size: int = Query(default=25, ge=1, le=100),
+):
+    query, _rollup = _customer_list_query(
+        db,
+        q=q,
+        status=status,
+        source=source,
+        city=city,
+        state=state,
+        date_from=date_from,
+        date_to=date_to,
+    )
+    rows, total = paginate(query, page, page_size)
+    audit.record(
+        db,
+        admin,
+        "admin.customer_list_viewed",
+        "customer",
+        "",
+        {"page": page, "page_size": page_size, "result_count": len(rows)},
+        request.client.host if request.client else "",
+    )
+    db.commit()
+    pages = max(1, math.ceil(total / page_size))
+    items = []
+    for user, enquiry_count, order_count, last_activity, source_value, city_value, state_value, duplicates in rows:
+        items.append(
+            {
+                "id": user.id,
+                "name": user.name,
+                "email": mask_email(user.email),
+                "phone": mask_phone(user.phone),
+                "account_status": "active" if user.is_active else "suspended",
+                "engagement_status": (
+                    "suspended"
+                    if not user.is_active
+                    else (
+                        "active"
+                        if _as_utc(last_activity) >= utcnow() - timedelta(days=30)
+                        else "inactive"
+                    )
+                ),
+                "created_at": user.created_at,
+                "last_activity_at": last_activity,
+                "source": source_value,
+                "city": city_value,
+                "state": state_value,
+                "enquiry_count": enquiry_count,
+                "order_count": order_count,
+                "possible_duplicate_count": duplicates,
+            }
+        )
+    return Page[dict](items=items, total=total, page=page, page_size=page_size, pages=pages)
+
+
+def _admin_customer(db: Session, customer_id: str) -> User:
+    customer = db.get(User, customer_id)
+    if not customer or customer.role != "customer":
+        raise NotFound("Customer not found")
+    return customer
+
+
+def _validate_admin_assignee(db: Session, assigned_admin_id: str | None) -> User | None:
+    if assigned_admin_id is None:
+        return None
+    assignee = db.get(User, assigned_admin_id)
+    if not assignee or assignee.role != "admin" or not assignee.is_active:
+        raise ValidationError("Assigned staff member must be an active admin.")
+    return assignee
+
+
+@router.get("/staff")
+def admin_staff(_admin: CurrentAdmin, db: Session = Depends(get_db)):
+    return [
+        {"id": user.id, "name": user.name}
+        for user in db.query(User)
+        .filter(User.role == "admin", User.is_active.is_(True))
+        .order_by(User.name.asc())
+        .all()
+    ]
+
+
+@router.get("/customers/{customer_id}")
+def customer_360(
+    customer_id: str,
+    admin: CurrentAdmin,
+    request: Request,
+    db: Session = Depends(get_db),
+):
+    customer = _admin_customer(db, customer_id)
+    audit.record(
+        db,
+        admin,
+        "admin.customer_profile_viewed",
+        "user",
+        customer.id,
+        {},
+        request.client.host if request.client else "",
+    )
+    db.commit()
+
+    enquiry_rows = (
+        db.query(Enquiry, Seller)
+        .join(Seller, Seller.id == Enquiry.seller_id)
+        .filter(Enquiry.customer_id == customer.id)
+        .order_by(Enquiry.created_at.desc())
+        .all()
+    )
+    enquiry_ids = [row.id for row, _seller in enquiry_rows]
+    enquiry_items: dict[str, list[dict]] = {enquiry_id: [] for enquiry_id in enquiry_ids}
+    for item in db.query(EnquiryItem).filter(EnquiryItem.enquiry_id.in_(enquiry_ids)).all() if enquiry_ids else []:
+        enquiry_items[item.enquiry_id].append(
+            {
+                "product_id": item.product_id,
+                "product_name": item.product_name,
+                "quantity": item.quantity,
+                "unit": item.unit,
+            }
+        )
+    quotations: dict[str, list[dict]] = {enquiry_id: [] for enquiry_id in enquiry_ids}
+    quote_rows = db.query(Quotation).filter(Quotation.enquiry_id.in_(enquiry_ids)).all() if enquiry_ids else []
+    quote_ids = [quote.id for quote in quote_rows]
+    quote_items: dict[str, list[dict]] = {quote_id: [] for quote_id in quote_ids}
+    for item in db.query(QuotationItem).filter(QuotationItem.quotation_id.in_(quote_ids)).all() if quote_ids else []:
+        quote_items[item.quotation_id].append(
+            {"description": item.description, "quantity": item.quantity, "total_paise": item.line_total_paise}
+        )
+    for quote in quote_rows:
+        quotations[quote.enquiry_id].append(
+            {
+                "id": quote.id,
+                "status": quote.status,
+                "total_paise": quote.total_paise,
+                "created_at": quote.created_at,
+                "items": quote_items[quote.id],
+            }
+        )
+    messages: dict[str, list[dict]] = {enquiry_id: [] for enquiry_id in enquiry_ids}
+    for message in (
+        db.query(EnquiryMessage)
+        .filter(EnquiryMessage.enquiry_id.in_(enquiry_ids))
+        .order_by(EnquiryMessage.created_at.asc())
+        .all()
+        if enquiry_ids
+        else []
+    ):
+        messages[message.enquiry_id].append(
+            {
+                "sender_role": message.sender_role,
+                "body": message.body,
+                "created_at": message.created_at,
+            }
+        )
+    events: dict[str, list[dict]] = {enquiry_id: [] for enquiry_id in enquiry_ids}
+    for event in (
+        db.query(EnquiryEvent)
+        .filter(EnquiryEvent.enquiry_id.in_(enquiry_ids))
+        .order_by(EnquiryEvent.created_at.asc())
+        .all()
+        if enquiry_ids
+        else []
+    ):
+        events[event.enquiry_id].append(
+            {
+                "event_type": event.event_type,
+                "from_status": event.from_status,
+                "to_status": event.to_status,
+                "actor_role": event.actor_role,
+                "created_at": event.created_at,
+            }
+        )
+    enquiry_data = [
+        {
+            "id": enquiry.id,
+            "number": enquiry.number,
+            "seller_id": seller.id,
+            "seller_name": seller.business_name,
+            "status": enquiry.status,
+            "lead_status": enquiry.admin_lead_status,
+            "priority": enquiry.admin_priority,
+            "assigned_admin_id": enquiry.admin_assigned_user_id,
+            "source": enquiry.source,
+            "message": enquiry.message,
+            "company_name": enquiry.company_name,
+            "delivery_city": enquiry.delivery_city,
+            "delivery_pincode": enquiry.delivery_pincode,
+            "target_price_paise": enquiry.target_price_paise,
+            "needed_by": enquiry.needed_by,
+            "created_at": enquiry.created_at,
+            "items": enquiry_items[enquiry.id],
+            "quotations": quotations[enquiry.id],
+            "messages": messages[enquiry.id],
+            "events": events[enquiry.id],
+        }
+        for enquiry, seller in enquiry_rows
+    ]
+    order_rows = (
+        db.query(Order)
+        .filter(Order.customer_user_id == customer.id)
+        .order_by(Order.placed_at.desc())
+        .all()
+    )
+    order_ids = [row.id for row in order_rows]
+    items_by_order: dict[str, list[dict]] = {order_id: [] for order_id in order_ids}
+    for item in db.query(OrderItem).filter(OrderItem.order_id.in_(order_ids)).all() if order_ids else []:
+        items_by_order[item.order_id].append(
+            {"product_id": item.product_id, "product_name": item.product_name, "quantity": item.quantity}
+        )
+    order_events: dict[str, list[dict]] = {order_id: [] for order_id in order_ids}
+    for event in (
+        db.query(OrderEvent)
+        .filter(OrderEvent.order_id.in_(order_ids))
+        .order_by(OrderEvent.created_at.asc())
+        .all()
+        if order_ids
+        else []
+    ):
+        order_events[event.order_id].append(
+            {"event_type": event.event_type, "actor_role": event.actor_role, "created_at": event.created_at}
+        )
+    orders = [
+        {
+            "id": order.id,
+            "number": order.number,
+            "seller_id": order.seller_id,
+            "website_id": order.website_id,
+            "enquiry_id": order.enquiry_id,
+            "source": order.source,
+            "status": order.status,
+            "payment_status": order.payment_status,
+            "payment_method": order.payment_method,
+            "total_paise": order.total_paise,
+            "placed_at": order.placed_at,
+            "items": items_by_order[order.id],
+            "events": order_events[order.id],
+        }
+        for order in order_rows
+    ]
+    assigned_admin = aliased(User)
+    actor_admin = aliased(User)
+    activities = (
+        db.query(CustomerActivity, assigned_admin, actor_admin)
+        .outerjoin(assigned_admin, assigned_admin.id == CustomerActivity.assigned_admin_id)
+        .outerjoin(actor_admin, actor_admin.id == CustomerActivity.actor_admin_id)
+        .filter(CustomerActivity.customer_user_id == customer.id)
+        .order_by(CustomerActivity.created_at.desc(), CustomerActivity.id.desc())
+        .limit(500)
+        .all()
+    )
+    latest_assignment = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.customer_user_id == customer.id,
+            CustomerActivity.activity_type == "assignment",
+            CustomerActivity.enquiry_id.is_(None),
+        )
+        .order_by(CustomerActivity.created_at.desc(), CustomerActivity.id.desc())
+        .first()
+    )
+    rollup = _customer_rollup(db)
+    _rollup_row = (
+        db.query(
+            rollup["source"],
+            rollup["city"],
+            rollup["state"],
+            rollup["last_activity"],
+        )
+        .filter(User.id == customer.id)
+        .first()
+    )
+    city_value = _rollup_row[1] if _rollup_row else ""
+    state_value = _rollup_row[2] if _rollup_row else ""
+    last_activity = _rollup_row[3] if _rollup_row else customer.created_at
+    return {
+        "id": customer.id,
+        "name": customer.name,
+        "email": customer.email,
+        "phone": customer.phone,
+        "role": customer.role,
+        "account_type": customer.account_type,
+        "account_status": "active" if customer.is_active else "suspended",
+        "registered_at": customer.created_at,
+        "last_login_at": customer.last_login_at,
+        "last_activity_at": last_activity,
+        "city": city_value,
+        "state": state_value,
+        "email_verified": None,
+        "phone_verified": None,
+        "verification_available": False,
+        "profile_photo": "",
+        "consent_records": [],
+        "assigned_admin_id": latest_assignment.assigned_admin_id if latest_assignment else None,
+        "enquiries": enquiry_data,
+        "orders": orders,
+        "activities": [
+            {
+                "id": activity.id,
+                "activity_type": activity.activity_type,
+                "summary": activity.summary,
+                "details": activity.details,
+                "enquiry_id": activity.enquiry_id,
+                "order_id": activity.order_id,
+                "assigned_admin_id": activity.assigned_admin_id,
+                "assigned_admin_name": assigned.name if assigned else "",
+                "actor_admin_id": activity.actor_admin_id,
+                "actor_admin_name": actor.name if actor else "",
+                "due_at": activity.due_at,
+                "completed_at": activity.completed_at,
+                "source": "manual",
+                "created_at": activity.created_at,
+            }
+            for activity, assigned, actor in activities
+        ],
+    }
+
+
+@router.patch("/customers/{customer_id}")
+def update_admin_customer(
+    customer_id: str,
+    payload: AdminCustomerUpdateIn,
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+):
+    customer = _admin_customer(db, customer_id)
+    changes = payload.model_dump(exclude_unset=True)
+    if not changes:
+        raise ValidationError("Provide at least one customer field to update.")
+    changed_fields = []
+    for field, value in changes.items():
+        if getattr(customer, field) != value:
+            setattr(customer, field, value.strip() if isinstance(value, str) else value)
+            changed_fields.append(field)
+    if not changed_fields:
+        return {"id": customer.id, "updated": False}
+    audit.record(
+        db,
+        admin,
+        "admin.customer_updated",
+        "user",
+        customer.id,
+        {"changed_fields": changed_fields},
+    )
+    db.commit()
+    return {"id": customer.id, "updated": True, "changed_fields": changed_fields}
+
+
+@router.post("/customers/{customer_id}/activities", status_code=201)
+def create_customer_activity(
+    customer_id: str,
+    payload: AdminCustomerActivityIn,
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+):
+    customer = _admin_customer(db, customer_id)
+    if payload.due_at and payload.due_at <= utcnow():
+        raise ValidationError("Follow-up due date must be in the future.")
+    assignee = _validate_admin_assignee(db, payload.assigned_admin_id)
+    if payload.activity_type == "assignment" and assignee is None:
+        raise ValidationError("Choose an active admin for assignment.")
+    if payload.enquiry_id:
+        enquiry = db.get(Enquiry, payload.enquiry_id)
+        if not enquiry or enquiry.customer_id != customer.id:
+            raise NotFound("Enquiry not found")
+    if payload.order_id:
+        order = db.get(Order, payload.order_id)
+        if not order or order.customer_user_id != customer.id:
+            raise NotFound("Order not found")
+    if payload.activity_type == "follow_up" and payload.due_at is None:
+        raise ValidationError("A follow-up requires a due date.")
+    activity = CustomerActivity(
+        customer_user_id=customer.id,
+        actor_admin_id=admin.id,
+        assigned_admin_id=assignee.id if assignee else None,
+        enquiry_id=payload.enquiry_id,
+        order_id=payload.order_id,
+        activity_type=payload.activity_type,
+        summary=payload.summary.strip(),
+        details=payload.details.strip(),
+        due_at=payload.due_at,
+    )
+    db.add(activity)
+    db.flush()
+    audit.record(
+        db,
+        admin,
+        f"admin.customer_{payload.activity_type}_created",
+        "user",
+        customer.id,
+        {"activity_id": activity.id, "enquiry_id": payload.enquiry_id, "order_id": payload.order_id},
+    )
+    db.commit()
+    db.refresh(activity)
+    return {
+        "id": activity.id,
+        "activity_type": activity.activity_type,
+        "summary": activity.summary,
+        "details": activity.details,
+        "enquiry_id": activity.enquiry_id,
+        "order_id": activity.order_id,
+        "assigned_admin_id": activity.assigned_admin_id,
+        "actor_admin_id": activity.actor_admin_id,
+        "actor_admin_name": admin.name,
+        "due_at": activity.due_at,
+        "completed_at": activity.completed_at,
+        "source": "manual",
+        "created_at": activity.created_at,
+    }
+
+
+@router.post("/customers/{customer_id}/assign")
+def assign_customer(
+    customer_id: str,
+    payload: AdminCustomerAssignIn,
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+):
+    customer = _admin_customer(db, customer_id)
+    assignee = _validate_admin_assignee(db, payload.assigned_admin_id)
+    previous_assignment = (
+        db.query(CustomerActivity)
+        .filter(
+            CustomerActivity.customer_user_id == customer.id,
+            CustomerActivity.activity_type == "assignment",
+            CustomerActivity.enquiry_id.is_(None),
+        )
+        .order_by(CustomerActivity.created_at.desc(), CustomerActivity.id.desc())
+        .first()
+    )
+    previous_assignee = (
+        db.get(User, previous_assignment.assigned_admin_id)
+        if previous_assignment and previous_assignment.assigned_admin_id
+        else None
+    )
+    activity = CustomerActivity(
+        customer_user_id=customer.id,
+        actor_admin_id=admin.id,
+        assigned_admin_id=assignee.id if assignee else None,
+        activity_type="assignment",
+        summary="Customer assignment changed",
+        details=(
+            f"{previous_assignee.name if previous_assignee else 'Unassigned'} → "
+            f"{assignee.name if assignee else 'Unassigned'}"
+        ),
+    )
+    db.add(activity)
+    audit.record(
+        db,
+        admin,
+        "admin.customer_assigned",
+        "user",
+        customer.id,
+        {"assigned_admin_id": assignee.id if assignee else None},
+    )
+    db.commit()
+    return {"assigned_admin_id": assignee.id if assignee else None}
+
+
+@router.patch("/customer-activities/{activity_id}/complete")
+def complete_customer_follow_up(
+    activity_id: str,
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+):
+    activity = db.get(CustomerActivity, activity_id)
+    if not activity or activity.activity_type != "follow_up":
+        raise NotFound("Follow-up not found")
+    if not activity.completed_at:
+        activity.completed_at = utcnow()
+        audit.record(
+            db,
+            admin,
+            "admin.customer_follow_up_completed",
+            "user",
+            activity.customer_user_id,
+            {"activity_id": activity.id},
+        )
+        db.commit()
+    return {"id": activity.id, "completed_at": activity.completed_at}
+
+
+@router.patch("/enquiries/{enquiry_id}/lead")
+def update_admin_lead(
+    enquiry_id: str,
+    payload: AdminLeadUpdateIn,
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+):
+    enquiry = db.get(Enquiry, enquiry_id)
+    if not enquiry:
+        raise NotFound("Enquiry not found")
+    if not payload.model_fields_set.intersection({"lead_status", "priority", "assigned_admin_id"}):
+        raise ValidationError("Provide a lead status, priority, or assignment.")
+    changed: list[tuple[str, str, str]] = []
+    lead_assignee = None
+    if payload.lead_status is not None and payload.lead_status != enquiry.admin_lead_status:
+        changed.append(("lead_status", enquiry.admin_lead_status, payload.lead_status))
+        enquiry.admin_lead_status = payload.lead_status
+    if payload.priority is not None and payload.priority != enquiry.admin_priority:
+        changed.append(("priority", enquiry.admin_priority, payload.priority))
+        enquiry.admin_priority = payload.priority
+    if "assigned_admin_id" in payload.model_fields_set:
+        lead_assignee = _validate_admin_assignee(db, payload.assigned_admin_id)
+        next_assignee_id = lead_assignee.id if lead_assignee else None
+        if next_assignee_id != enquiry.admin_assigned_user_id:
+            changed.append(
+                ("assigned_admin_id", enquiry.admin_assigned_user_id or "", next_assignee_id or "")
+            )
+            enquiry.admin_assigned_user_id = next_assignee_id
+    for field, previous, current in changed:
+        if field == "assigned_admin_id":
+            previous_user = db.get(User, previous) if previous else None
+            detail = (
+                f"{previous_user.name if previous_user else 'Unassigned'} → "
+                f"{lead_assignee.name if lead_assignee else 'Unassigned'}"
+            )
+        else:
+            detail = f"{previous or 'none'} → {current or 'none'}"
+        db.add(
+            CustomerActivity(
+                customer_user_id=enquiry.customer_id,
+                actor_admin_id=admin.id,
+                assigned_admin_id=enquiry.admin_assigned_user_id,
+                enquiry_id=enquiry.id,
+                activity_type={
+                    "lead_status": "lead_status_changed",
+                    "priority": "lead_priority_changed",
+                    "assigned_admin_id": "assignment",
+                }[field],
+                summary=f"Lead {field.replace('_', ' ')} changed",
+                details=detail,
+            )
+        )
+    audit.record(
+        db,
+        admin,
+        "admin.enquiry_lead_updated",
+        "enquiry",
+        enquiry.id,
+        {
+            "lead_status": enquiry.admin_lead_status,
+            "priority": enquiry.admin_priority,
+            "assigned_admin_id": enquiry.admin_assigned_user_id,
+            "changed_fields": [field for field, _previous, _current in changed],
+        },
+    )
+    db.commit()
+    return {
+        "id": enquiry.id,
+        "lead_status": enquiry.admin_lead_status,
+        "priority": enquiry.admin_priority,
+        "assigned_admin_id": enquiry.admin_assigned_user_id,
+    }
+
+
 @router.get("/sellers", response_model=Page[dict])
 def sellers(
     _admin: CurrentAdmin,
@@ -712,12 +1651,34 @@ def verifications(
     pages = max(1, math.ceil(total / page_size))
     items = []
     for request, seller in rows:
-        data = VerificationOut.model_validate(request).model_dump()
+        data = verification_output(request, "/admin/verifications").model_dump()
         data["business_name"] = seller.business_name
         data["seller_slug"] = seller.slug
         data["seller_verification_status"] = seller.verification_status
         items.append(data)
     return Page[dict](items=items, total=total, page=page, page_size=page_size, pages=pages)
+
+
+@router.get("/verifications/{request_id}/documents/{document_type}")
+def admin_verification_document(
+    request_id: str,
+    document_type: Literal["address", "identity"],
+    admin: CurrentAdmin,
+    db: Session = Depends(get_db),
+) -> Response:
+    row = db.get(VerificationRequest, request_id)
+    if not row:
+        raise NotFound("Verification request not found")
+    path = row.address_proof_path if document_type == "address" else row.id_proof_path
+    if not path:
+        raise NotFound("Verification document not found")
+    response = verification_document_response(path, row.seller_id)
+    audit.record(
+        db, admin, "admin.verification_document_accessed", "verification", row.id,
+        {"document_type": document_type},
+    )
+    db.commit()
+    return response
 
 
 @router.post("/verifications/{request_id}/decision", response_model=VerificationOut)
@@ -753,7 +1714,7 @@ def verification_decision(
         {"action": payload.action, "reason": payload.reason},
     )
     db.commit()
-    return VerificationOut.model_validate(request)
+    return verification_output(request, "/admin/verifications")
 
 
 @router.get("/reports", response_model=Page[ReportOut])

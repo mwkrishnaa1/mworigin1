@@ -1,4 +1,7 @@
 from functools import lru_cache
+import ipaddress
+
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -50,10 +53,30 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_auth_per_minute: int = 10
     rate_limit_enquiry_per_hour: int = 20
+    trusted_proxy_cidrs: str = ""
     require_external_order_signature: bool = False
     seed_on_startup: bool = False
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    @field_validator("trusted_proxy_cidrs")
+    @classmethod
+    def valid_trusted_proxy_cidrs(cls, value: str) -> str:
+        try:
+            for item in value.split(","):
+                if item.strip():
+                    ipaddress.ip_network(item.strip(), strict=False)
+        except ValueError as exc:
+            raise ValueError("TRUSTED_PROXY_CIDRS must contain valid IP networks") from exc
+        return value
+
+    @property
+    def trusted_proxy_networks(self) -> tuple[ipaddress.IPv4Network | ipaddress.IPv6Network, ...]:
+        return tuple(
+            ipaddress.ip_network(item.strip(), strict=False)
+            for item in self.trusted_proxy_cidrs.split(",")
+            if item.strip()
+        )
 
     @property
     def cors_origin_list(self) -> list[str]:

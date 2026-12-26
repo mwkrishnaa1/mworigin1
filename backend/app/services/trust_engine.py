@@ -352,7 +352,6 @@ def _seller_payload(seller: Seller | None) -> dict:
         "state": seller.state,
         "seller_type": seller.seller_type,
         "verification_status": seller.verification_status,
-        "gstin": seller.gstin,
     }
 
 

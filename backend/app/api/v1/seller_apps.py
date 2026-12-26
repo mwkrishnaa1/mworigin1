@@ -311,6 +311,6 @@ def test_webhook(
         "seller_id": seller.id,
         "message": "MinuteWay test webhook",
     })
-    audit.record(db, user, "app.webhook_test", "app", app.id, {"url": url})
+    audit.record(db, user, "app.webhook_test", "app", app.id)
     db.commit()
     return MessageOut(message="Test webhook queued")

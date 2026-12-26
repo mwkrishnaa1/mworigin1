@@ -43,6 +43,11 @@ class RateLimited(AppError):
         super().__init__(429, "rate_limited", message)
 
 
+class ServiceUnavailable(AppError):
+    def __init__(self, message: str = "A required service is temporarily unavailable"):
+        super().__init__(503, "service_unavailable", message)
+
+
 async def app_error_handler(_request: Request, exc: AppError) -> JSONResponse:
     body = {"error": {"code": exc.code, "message": exc.message}}
     if exc.details is not None:

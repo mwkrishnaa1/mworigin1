@@ -85,6 +85,7 @@ class AdFundingIn(BaseModel):
 class AdEventIn(BaseModel):
     token: str = Field(min_length=20, max_length=2000)
     event_type: Literal["impression", "viewable_impression", "click"]
+    visitor_id: str | None = Field(default=None, min_length=16, max_length=128)
 
 
 class PlacementUpdateIn(BaseModel):
@@ -263,6 +264,7 @@ def _record_event(
     db: Session,
     token: str,
     event_type: str,
+    visitor_id: str | None,
     request: Request,
 ) -> tuple[AdEvent, str | None, bool]:
     payload = _decode_token(token)
@@ -322,7 +324,15 @@ def _record_event(
         placement_key=placement.key,
         event_type=event_type,
         event_key=event_key,
-        visitor_hash="",
+        visitor_hash=(
+            hmac.new(
+                settings.secret_key.encode(),
+                visitor_id.encode(),
+                hashlib.sha256,
+            ).hexdigest()
+            if visitor_id
+            else ""
+        ),
         created_at=now,
     )
     db.add(event)
@@ -675,7 +685,7 @@ def record_ad_impression(
     if payload.event_type == "click":
         raise ValidationError("Use the click event endpoint for click events")
     event, _destination_path, duplicate = _record_event(
-        db, payload.token, payload.event_type, request
+        db, payload.token, payload.event_type, payload.visitor_id, request
     )
     return {"event_id": event.id, "recorded": not duplicate}
 
@@ -689,7 +699,7 @@ def record_ad_click(
     if payload.event_type != "click":
         raise ValidationError("Click event type is required")
     event, destination_path, duplicate = _record_event(
-        db, payload.token, "click", request
+        db, payload.token, "click", payload.visitor_id, request
     )
     if not destination_path:
         raise NotFound("Ad destination is no longer available")
@@ -724,7 +734,16 @@ def advertiser_ad_analytics(
     if campaign_id and not campaigns:
         raise NotFound("Advertising campaign not found")
     ids = [campaign.id for campaign in campaigns]
-    metrics = {kind: 0 for kind in ("impressions", "viewable_impressions", "clicks")}
+    metrics = {
+        kind: 0
+        for kind in (
+            "impressions",
+            "viewable_impressions",
+            "clicks",
+            "unique_impression_sessions",
+            "unique_click_sessions",
+        )
+    }
     if ids:
         for kind, count in db.query(AdEvent.event_type, func.count(AdEvent.id)).filter(
             AdEvent.campaign_id.in_(ids)
@@ -735,6 +754,18 @@ def advertiser_ad_analytics(
                 metrics["viewable_impressions"] = count
             elif kind == "click":
                 metrics["clicks"] = count
+        for kind, unique_sessions in db.query(
+            AdEvent.event_type,
+            func.count(func.distinct(AdEvent.visitor_hash)),
+        ).filter(
+            AdEvent.campaign_id.in_(ids),
+            AdEvent.visitor_hash != "",
+            AdEvent.event_type.in_(("impression", "click")),
+        ).group_by(AdEvent.event_type):
+            if kind == "impression":
+                metrics["unique_impression_sessions"] = unique_sessions
+            elif kind == "click":
+                metrics["unique_click_sessions"] = unique_sessions
     spend_paise = sum(campaign.spent_paise for campaign in campaigns)
     conversions = {
         kind: 0 for kind in (
@@ -772,6 +803,10 @@ def advertiser_ad_analytics(
         **metrics,
         **conversions,
         "ctr_percent": round(metrics["clicks"] * 100 / impressions, 2) if impressions else 0,
+        "session_ctr_percent": round(
+            metrics["unique_click_sessions"] * 100 / metrics["unique_impression_sessions"], 2
+        ) if metrics["unique_impression_sessions"] else 0,
+        "unique_metrics_scope": "identified_browser_sessions_only",
         "spend_paise": spend_paise,
         "cpc_paise": round(spend_paise / metrics["clicks"]) if metrics["clicks"] else None,
         "cpm_paise": round(spend_paise * 1000 / metrics["viewable_impressions"])

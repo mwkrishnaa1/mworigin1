@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from app.core.constants import APP_CATEGORIES
 from app.core.errors import ValidationError
 from app.core.utils import utcnow
+from app.core.webhook_urls import parse_webhook_url
 from app.models import (
     App,
     AppEvent,
@@ -511,7 +512,7 @@ def update_installation(
         _event(db, app, seller, installation, "configured", "Permissions updated", {"scopes": installation.scopes})
     if config is not None:
         installation.config = {**(installation.config or {}), **config}
-        _event(db, app, seller, installation, "configured", "Configuration updated", {"config": installation.config})
+        _event(db, app, seller, installation, "configured", "Configuration updated")
     if enabled is not None:
         installation.enabled = enabled
         _event(
@@ -542,6 +543,9 @@ def report_error(db: Session, seller: Seller, app: App, message: str, payload: d
 
 
 def dispatch_app_event(db: Session, seller_id: str, event: str, payload: dict) -> int:
+    seller = db.get(Seller, seller_id)
+    if not seller:
+        return 0
     rows = (
         db.query(AppInstallation, App)
         .join(App, App.id == AppInstallation.app_id)
@@ -560,9 +564,14 @@ def dispatch_app_event(db: Session, seller_id: str, event: str, payload: dict) -
         url = (config.get("webhook_url") or "").strip()
         if not url:
             continue
+        try:
+            parse_webhook_url(url)
+        except ValueError:
+            report_error(db, seller, app, "Webhook URL is invalid or unsafe.")
+            continue
         _event(
-            db, app, db.get(Seller, seller_id), installation,
-            "webhook_sent", f"Queued {event}", {"event": event, "url": url},
+            db, app, seller, installation,
+            "webhook_sent", f"Queued {event}", {"event": event},
         )
         enqueue(
             "deliver_app_webhook",

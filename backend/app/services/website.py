@@ -8,7 +8,6 @@ from app.models import (
     Category,
     Product,
     ProductImage,
-    Report,
     Seller,
     SellerWebsite,
     SiteReview,
@@ -80,18 +79,6 @@ def site_safety(
     apps: list[str],
 ) -> SiteSafetyOut:
     summary = review_summary(reviews)
-    product_ids = [product.id for product in products]
-    open_reports = 0
-    if product_ids:
-        open_reports = (
-            db.query(Report)
-            .filter(
-                Report.target_type == "product",
-                Report.target_id.in_(product_ids),
-                Report.status == "open",
-            )
-            .count()
-        )
     checks: list[SiteSafetyCheck] = []
     score = 0
 
@@ -119,11 +106,13 @@ def site_safety(
         else "Seller has not completed verification yet.",
     )
     check(
-        "gstin",
-        "GSTIN shown on profile",
-        bool(seller.gstin),
+        "business_profile",
+        "Business profile details available",
+        bool(seller.description and seller.city),
         10,
-        seller.gstin or "No GSTIN added.",
+        "Business description and city are available."
+        if seller.description and seller.city
+        else "Add a business description and city to the seller profile.",
     )
     check(
         "contact",
@@ -171,14 +160,6 @@ def site_safety(
         5,
         ", ".join(apps) if apps else "No apps installed.",
     )
-    check(
-        "reports",
-        "No open listing reports",
-        open_reports == 0,
-        5,
-        "No open buyer reports." if open_reports == 0 else f"{open_reports} open report(s).",
-    )
-
     level = "strong" if score >= 80 else "good" if score >= 60 else "basic"
     return SiteSafetyOut(score=score, level=level, checks=checks)
 
@@ -216,8 +197,6 @@ def public_website_payload(db: Session, website: SellerWebsite) -> PublicWebsite
                 unit=product.unit,
                 product_type=product.product_type,
                 stock_status=product.stock_status,
-                track_inventory=product.track_inventory,
-                stock_quantity=product.stock_quantity,
                 image_path=image.path if image else "",
                 category_name=category.name if category else "",
                 trust_id=product_trust_id(db, product),

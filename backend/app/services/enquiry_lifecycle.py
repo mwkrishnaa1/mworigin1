@@ -13,6 +13,18 @@ SELLER_STATUSES = {
     "spam",
 }
 TERMINAL_STATUSES = {"converted_externally", "closed", "cancelled", "spam"}
+ADMIN_LEAD_STATUS_BY_ENQUIRY_STATUS = {
+    "submitted": "new",
+    "delivered_to_seller": "contact_pending",
+    "viewed": "contact_pending",
+    "contacted": "contacted",
+    "quotation_sent": "quotation_received",
+    "negotiation": "negotiation",
+    "converted_externally": "converted",
+    "closed": "closed",
+    "cancelled": "closed",
+    "spam": "closed",
+}
 
 
 def record_event(
@@ -57,6 +69,7 @@ def apply_seller_status(
     if previous in {"converted_externally"} and status != "closed":
         raise ValueError("A converted enquiry can only be closed")
     enquiry.status = status
+    enquiry.admin_lead_status = ADMIN_LEAD_STATUS_BY_ENQUIRY_STATUS[status]
     now = utcnow()
     if status == "viewed" and not enquiry.viewed_at:
         enquiry.viewed_at = now

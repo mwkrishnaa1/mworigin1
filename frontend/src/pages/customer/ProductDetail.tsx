@@ -57,7 +57,7 @@ export default function ProductDetail() {
     : 'New seller · confirm response time'
   const priceBreaks = [...(product.price_breaks ?? [])].sort((a, b) => a.min_qty - b.min_qty)
   const hasB2BTerms = Boolean(
-    product.gst_rate || product.hsn_code || product.lead_time_days || product.payment_terms ||
+    product.lead_time_days || product.payment_terms ||
     product.sample_available || product.warranty_policy || product.return_policy ||
     product.delivery_cities || product.packaging_details || priceBreaks.length,
   )
@@ -255,7 +255,6 @@ export default function ProductDetail() {
             <div className="card mt-2">
               <h3>B2B terms</h3>
               <div className="grid-2 small mt-2">
-                {product.gst_rate ? <div><span className="muted">GST:</span> <strong>{product.gst_rate}%</strong>{product.hsn_code ? ` · HSN ${product.hsn_code}` : ''}</div> : null}
                 {product.lead_time_days ? <div><span className="muted">Dispatch:</span> <strong>{product.lead_time_days} days</strong></div> : null}
                 {product.payment_terms ? <div><span className="muted">Payment:</span> <strong>{product.payment_terms}</strong></div> : null}
                 {product.delivery_cities ? <div><span className="muted">Delivery:</span> <strong>{product.delivery_cities}</strong></div> : null}
@@ -325,7 +324,6 @@ export default function ProductDetail() {
             <div className="small muted">per {product.unit} · MOQ {moq} · {seller ? sellerTypeLabel(seller.seller_type) : 'Business'}</div>
             <div className="row mt-1" style={{ gap: '0.35rem', flexWrap: 'wrap' }}>
               {seller?.verification_status === 'verified' ? <span className="badge badge-teal">Verified seller</span> : null}
-              {product.gst_rate ? <span className="badge">GST invoice</span> : null}
               {product.lead_time_days ? <span className="badge">Ships in {product.lead_time_days} days</span> : null}
               {product.sample_available ? <span className="badge">Sample available</span> : null}
               {product.checkout_available ? (

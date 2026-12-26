@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { api, queryString } from '../lib/api'
-import { rememberAdClick } from '../lib/ads'
+import { currentAdVisitorId, rememberAdClick } from '../lib/ads'
 import type { PublicSponsoredAd } from '../lib/types'
 import { useApi } from '../lib/useApi'
 
@@ -49,12 +49,19 @@ function SponsoredAdCard({ ad }: { ad: PublicSponsoredAd }) {
   const viewableReported = useRef(false)
   const [error, setError] = useState('')
 
+  function eventPayload(eventType: 'impression' | 'viewable_impression' | 'click') {
+    const payload = { token: ad.event_token, event_type: eventType }
+    try {
+      return { ...payload, visitor_id: currentAdVisitorId() }
+    } catch {
+      setError('Unique-session measurement is unavailable in this browser session.')
+      return payload
+    }
+  }
+
   useEffect(() => {
     let active = true
-    void api.post('/public/ads/events', {
-      token: ad.event_token,
-      event_type: 'impression',
-    }).catch(() => {
+    void api.post('/public/ads/events', eventPayload('impression')).catch(() => {
       if (active) setError('Impression tracking is temporarily unavailable.')
     })
 
@@ -66,10 +73,7 @@ function SponsoredAdCard({ ad }: { ad: PublicSponsoredAd }) {
     const observer = new IntersectionObserver((entries) => {
       if (viewableReported.current || !entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.5)) return
       viewableReported.current = true
-      void api.post('/public/ads/events', {
-        token: ad.event_token,
-        event_type: 'viewable_impression',
-      }).catch(() => {
+      void api.post('/public/ads/events', eventPayload('viewable_impression')).catch(() => {
         if (active) setError('Viewable impression tracking is temporarily unavailable.')
       })
     }, { threshold: [0.5] })
@@ -83,10 +87,7 @@ function SponsoredAdCard({ ad }: { ad: PublicSponsoredAd }) {
   async function followAd() {
     setError('')
     try {
-      const result = await api.post<ClickResult>('/public/ads/click', {
-        token: ad.event_token,
-        event_type: 'click',
-      })
+      const result = await api.post<ClickResult>('/public/ads/click', eventPayload('click'))
       try {
         rememberAdClick(result.event_id)
       } catch {

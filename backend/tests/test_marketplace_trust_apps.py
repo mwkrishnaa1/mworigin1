@@ -1,6 +1,7 @@
 from tests.conftest import auth_headers, create_product, make_admin, register
 from tests.test_commerce import csrf_headers, order_payload
 from tests.test_seller_website import create_website, make_seller
+from app.models import AuditLog
 
 
 def seller_with_site(client, seller_type="artisan", slug="trust-shop", stock=None):
@@ -56,6 +57,7 @@ def test_builtin_apps_trust_badge_and_public_product_identity(client):
     assert trust.status_code == 200, trust.text
     assert trust.json()["product"]["id"] == product["id"]
     assert trust.json()["seller"]["business_name"] == "Trust Shop"
+    assert "gstin" not in trust.json()["seller"]
     assert "evidence" not in trust.json()["records"][0]
 
     qr = client.get(f"/api/v1/public/trust/products/{trust_id}/qr.svg")
@@ -92,6 +94,130 @@ def test_verification_approval_and_seller_trust_page(client, db):
     assert data["status"] == "active"
     assert data["verification_status"] == "verified"
     assert data["trust_ledger"]["verified"] is True
+    assert "gstin" not in data["trust_ledger"]
+    assert "open_reports" not in data
+    assert "resolved_reports" not in data
+
+
+def test_public_marketplace_responses_hide_private_seller_and_product_fields(client):
+    _, headers, product = seller_with_site(client, slug="privacy-shop")
+    updated_seller = client.patch(
+        "/api/v1/seller/profile",
+        headers=headers,
+        json={
+            "pincode": "500001",
+            "address": "Private business address",
+            "gstin": "36ABCDE1234F1Z5",
+            "pan": "ABCDE1234F",
+            "lat": 17.4,
+            "lng": 78.4,
+        },
+    )
+    assert updated_seller.status_code == 200, updated_seller.text
+    assert updated_seller.json()["gstin"] == "36ABCDE1234F1Z5"
+    assert updated_seller.json()["owner_name"]
+    updated_product = client.patch(
+        f"/api/v1/seller/products/{product['id']}",
+        headers=headers,
+        json={"gst_rate": 18, "hsn_code": "5208"},
+    )
+    assert updated_product.status_code == 200, updated_product.text
+
+    created_catalogue = client.post(
+        "/api/v1/seller/catalogues",
+        headers=headers,
+        json={
+            "name": "Privacy check catalogue",
+            "description": "Public products",
+            "is_public": True,
+            "product_ids": [product["id"]],
+        },
+    )
+    assert created_catalogue.status_code == 201, created_catalogue.text
+
+    seller_response = client.get("/api/v1/sellers/trust-shop")
+    assert seller_response.status_code == 200, seller_response.text
+    seller_data = seller_response.json()
+    for private_field in ("owner_name", "address", "pincode", "gstin", "pan", "lat", "lng", "status"):
+        assert private_field not in seller_data["seller"]
+    assert "open_reports" not in seller_data["stats"]
+    assert "phone" in seller_data["seller"]
+
+    site = client.get("/api/v1/public/sites/privacy-shop")
+    assert site.status_code == 200, site.text
+    for private_field in ("owner_name", "address", "pincode", "gstin", "pan", "lat", "lng", "status"):
+        assert private_field not in site.json()["seller"]
+    assert site.json()["website"]["contact_email"] == "trust@example.com"
+    assert "36ABCDE1234F1Z5" not in site.text
+    assert "stock_quantity" not in site.json()["products"][0]
+    assert "track_inventory" not in site.json()["products"][0]
+
+    public_product = client.get(f"/api/v1/products/{product['id']}")
+    assert public_product.status_code == 200, public_product.text
+    assert "gst_rate" not in public_product.json()
+    assert "hsn_code" not in public_product.json()
+    assert "stock_quantity" not in public_product.json()
+    assert "track_inventory" not in public_product.json()
+
+    public_catalogue = client.get(f"/api/v1/catalogues/{created_catalogue.json()['id']}")
+    assert public_catalogue.status_code == 200, public_catalogue.text
+    assert "gst_rate" not in public_catalogue.json()["products"][0]
+    assert "hsn_code" not in public_catalogue.json()["products"][0]
+
+
+def test_verification_proofs_require_owner_or_admin_access(client, db):
+    _, headers, _ = make_seller(client, "Proof Owner")
+    uploaded = client.post(
+        "/api/v1/uploads?folder=proofs",
+        headers=headers,
+        files={"file": ("identity.jpg", b"private verification image", "image/jpeg")},
+    )
+    assert uploaded.status_code == 201, uploaded.text
+    storage_path = uploaded.json()["path"]
+    assert storage_path.startswith("/uploads/proofs/")
+    assert client.get(storage_path).status_code == 404
+
+    submitted = client.post(
+        "/api/v1/seller/verification",
+        headers=headers,
+        json={"business_type": "Proprietorship", "id_proof_path": storage_path},
+    )
+    assert submitted.status_code == 201, submitted.text
+    request = submitted.json()
+    assert request["id_proof_path"] == f"/seller/verification/{request['id']}/documents/identity"
+    owner_document = client.get(f"/api/v1{request['id_proof_path']}", headers=headers)
+    assert owner_document.status_code == 200, owner_document.text
+    assert owner_document.content == b"private verification image"
+    assert owner_document.headers["cache-control"] == "private, no-store"
+
+    _, other_headers, _ = make_seller(client, "Other Proof Owner")
+    assert client.get(f"/api/v1{request['id_proof_path']}", headers=other_headers).status_code == 404
+
+    admin = make_admin(db)
+    admin_headers = auth_headers(admin.id, "admin")
+    queue = client.get("/api/v1/admin/verifications?status=pending", headers=admin_headers)
+    assert queue.status_code == 200, queue.text
+    admin_path = queue.json()["items"][0]["id_proof_path"]
+    assert admin_path == f"/admin/verifications/{request['id']}/documents/identity"
+    admin_document = client.get(f"/api/v1{admin_path}", headers=admin_headers)
+    assert admin_document.status_code == 200
+    assert admin_document.content == b"private verification image"
+    assert db.query(AuditLog).filter(
+        AuditLog.action == "verification.document_accessed",
+        AuditLog.target_id == request["id"],
+    ).count() == 1
+    assert db.query(AuditLog).filter(
+        AuditLog.action == "admin.verification_document_accessed",
+        AuditLog.target_id == request["id"],
+    ).count() == 1
+
+    customer = register(client)
+    rejected_upload = client.post(
+        "/api/v1/uploads?folder=proofs",
+        headers=auth_headers(customer["id"]),
+        files={"file": ("identity.jpg", b"private verification image", "image/jpeg")},
+    )
+    assert rejected_upload.status_code == 403
 
 
 def test_checkout_apps_fee_verification_warranty_and_order_trust(client):

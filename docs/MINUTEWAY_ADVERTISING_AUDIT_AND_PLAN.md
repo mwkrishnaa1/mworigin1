@@ -2,6 +2,10 @@
 
 Audit date: 2026-12-23
 
+> Historical baseline only. The code has since gained a native sponsored-ads engine.
+> See [MINUTEWAY_SPONSORED_ADS_CURRENT_AUDIT.md](./MINUTEWAY_SPONSORED_ADS_CURRENT_AUDIT.md)
+> for the re-audit against the current repository; its findings supersede this report.
+
 ## Executive summary
 
 MinuteWay has three advertising-adjacent mechanisms, none of which is a complete first-party ads engine:

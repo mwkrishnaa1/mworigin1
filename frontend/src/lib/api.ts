@@ -63,6 +63,34 @@ export const api = {
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, body),
   del: <T>(path: string) => request<T>('DELETE', path),
   upload: <T>(path: string, form: FormData) => request<T>('POST', path, form, true),
+  download: async (path: string, filename?: string) => {
+    const response = await fetch(`${BASE}${path}`, {
+      headers: { Accept: 'text/csv' },
+      credentials: 'include',
+    })
+    if (!response.ok) {
+      const text = await response.text()
+      let payload: any = null
+      try {
+        payload = JSON.parse(text)
+      } catch {
+        payload = null
+      }
+      throw new ApiError(
+        response.status,
+        payload?.error?.code ?? 'request_failed',
+        payload?.error?.message ?? `Request failed (${response.status})`,
+      )
+    }
+    const blob = await response.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    const serverFilename = response.headers.get('Content-Disposition')?.match(/filename="([A-Za-z0-9._-]+)"/i)?.[1]
+    link.download = filename || serverFilename || 'download'
+    link.click()
+    URL.revokeObjectURL(url)
+  },
 }
 
 export function queryString(params: Record<string, string | number | boolean | undefined | null>): string {

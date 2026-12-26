@@ -41,6 +41,15 @@ export default function AdminVerifications() {
     }
   }
 
+  async function downloadDocument(path: string) {
+    setActionError('')
+    try {
+      await api.download(path)
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Could not access verification document')
+    }
+  }
+
   return (
     <>
       <div className="page-head"><div><h1>Verification queue</h1><p>Review business identity documents. This is not a transaction guarantee.</p></div></div>
@@ -71,7 +80,13 @@ export default function AdminVerifications() {
               <div className="grid-3 mt-2">
                 <div><div className="small muted">GSTIN</div><div>{request.gstin || '—'}</div></div>
                 <div><div className="small muted">PAN</div><div>{request.pan || '—'}</div></div>
-                <div><div className="small muted">Documents</div><div className="small">{request.id_proof_path ? 'ID proof uploaded' : 'No ID proof'}{request.address_proof_path ? ' · Address proof uploaded' : ''}</div></div>
+                <div>
+                  <div className="small muted">Documents</div>
+                  <div className="row mt-1">
+                    {request.id_proof_path ? <button className="btn btn-ghost btn-sm" onClick={() => void downloadDocument(request.id_proof_path)}>Download ID proof</button> : <span className="small">No ID proof</span>}
+                    {request.address_proof_path ? <button className="btn btn-ghost btn-sm" onClick={() => void downloadDocument(request.address_proof_path)}>Download address proof</button> : null}
+                  </div>
+                </div>
               </div>
               {request.notes ? <div className="alert alert-info mt-2">{request.notes}</div> : null}
             </div>

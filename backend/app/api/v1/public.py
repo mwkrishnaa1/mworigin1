@@ -32,10 +32,10 @@ from app.schemas.models import (
     SiteReviewOut,
     SiteReviewSummary,
     AppOut,
-    CatalogueOut,
     CategoryOut,
     Page,
-    ProductOut,
+    ProductPublicOut,
+    PublicCatalogueOut,
     ReportIn,
     SellerCard,
     SellerOut,
@@ -74,7 +74,7 @@ def categories(db: Session = Depends(get_db)):
     return [CategoryOut.model_validate(c) for c in rows]
 
 
-@router.get("/products", response_model=Page[ProductOut])
+@router.get("/products", response_model=Page[ProductPublicOut])
 def products(
     db: Session = Depends(get_db),
     q: str | None = Query(default=None, max_length=120),
@@ -127,10 +127,10 @@ def products(
     rows, total = paginate(query, page, page_size)
     items = [hydrate_product(db, product) for product, _seller in rows]
     pages = max(1, math.ceil(total / page_size))
-    return Page[ProductOut](items=items, total=total, page=page, page_size=page_size, pages=pages)
+    return Page[ProductPublicOut](items=items, total=total, page=page, page_size=page_size, pages=pages)
 
 
-@router.get("/products/{product_id}", response_model=ProductOut)
+@router.get("/products/{product_id}", response_model=ProductPublicOut)
 def product_detail(product_id: str, db: Session = Depends(get_db)):
     row = (
         db.query(Product, Seller)
@@ -214,9 +214,6 @@ def seller_detail(slug: str, db: Session = Depends(get_db)):
     seller = _public_seller(db, slug)
     product_count = db.query(Product).filter(Product.seller_id == seller.id, Product.status == "active").count()
     catalogue_count = db.query(Catalogue).filter(Catalogue.seller_id == seller.id, Catalogue.is_public.is_(True)).count()
-    open_reports = db.query(Report).filter(
-        Report.target_type == "seller", Report.target_id == seller.id, Report.status == "open"
-    ).count()
     website = (
         db.query(SellerWebsite)
         .filter(SellerWebsite.seller_id == seller.id, SellerWebsite.status == "published")
@@ -228,7 +225,6 @@ def seller_detail(slug: str, db: Session = Depends(get_db)):
         "stats": {
             "product_count": product_count,
             "catalogue_count": catalogue_count,
-            "open_reports": open_reports,
             "member_since": seller.created_at,
         },
     }
@@ -338,7 +334,7 @@ def create_site_review(
     return review
 
 
-@router.get("/sellers/{slug}/products", response_model=Page[ProductOut])
+@router.get("/sellers/{slug}/products", response_model=Page[ProductPublicOut])
 def seller_products(
     slug: str,
     db: Session = Depends(get_db),
@@ -353,7 +349,7 @@ def seller_products(
     )
     rows, total = paginate(query, page, page_size)
     pages = max(1, math.ceil(total / page_size))
-    return Page[ProductOut](
+    return Page[ProductPublicOut](
         items=[hydrate_product(db, p) for p in rows],
         total=total,
         page=page,
@@ -362,7 +358,7 @@ def seller_products(
     )
 
 
-@router.get("/sellers/{slug}/catalogues", response_model=list[CatalogueOut])
+@router.get("/sellers/{slug}/catalogues", response_model=list[PublicCatalogueOut])
 def seller_catalogues(slug: str, db: Session = Depends(get_db)):
     seller = _public_seller(db, slug)
     rows = (
@@ -374,7 +370,7 @@ def seller_catalogues(slug: str, db: Session = Depends(get_db)):
     return [catalogue_out(db, c) for c in rows]
 
 
-@router.get("/catalogues/{catalogue_id}", response_model=CatalogueOut)
+@router.get("/catalogues/{catalogue_id}", response_model=PublicCatalogueOut)
 def catalogue_detail(catalogue_id: str, db: Session = Depends(get_db)):
     catalogue = db.get(Catalogue, catalogue_id)
     if not catalogue or not catalogue.is_public:
@@ -478,12 +474,6 @@ def public_stats(db: Session = Depends(get_db)):
 @router.get("/trust/{slug}")
 def seller_trust(slug: str, db: Session = Depends(get_db)):
     seller = _public_seller(db, slug)
-    open_reports = db.query(Report).filter(
-        Report.target_type == "seller", Report.target_id == seller.id, Report.status == "open"
-    ).count()
-    resolved_reports = db.query(Report).filter(
-        Report.target_type == "seller", Report.target_id == seller.id, Report.status == "resolved"
-    ).count()
     return {
         "seller_id": seller.id,
         "verification_status": seller.verification_status,
@@ -492,12 +482,9 @@ def seller_trust(slug: str, db: Session = Depends(get_db)):
         "response_rate": seller.response_rate,
         "avg_response_minutes": seller.avg_response_minutes,
         "total_enquiries": seller.total_enquiries,
-        "open_reports": open_reports,
-        "resolved_reports": resolved_reports,
         "signals": [
             "Business identity reviewed" if seller.verification_status == "verified" else "Identity not yet verified",
             f"{seller.response_rate:.0f}% enquiry response rate" if seller.total_enquiries else "New seller",
-            "No open reports" if open_reports == 0 else f"{open_reports} open report(s)",
         ],
         "trust_ledger": seller_trust_summary(db, seller),
     }

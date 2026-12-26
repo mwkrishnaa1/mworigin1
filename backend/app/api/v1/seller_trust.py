@@ -1,7 +1,9 @@
 import hashlib
 import secrets
+from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
+from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
 from app.core.db import get_db
@@ -34,6 +36,11 @@ from app.schemas.models import (
 )
 from app.services import audit
 from app.services.notifications import notify_admins
+from app.services.verification_documents import (
+    validate_seller_proof,
+    verification_document_response,
+    verification_output,
+)
 
 router = APIRouter(prefix="/seller", tags=["seller-trust"])
 
@@ -48,7 +55,7 @@ def verification_status(seller: CurrentSeller, db: Session = Depends(get_db)):
     )
     return {
         "seller_status": seller.verification_status,
-        "request": VerificationOut.model_validate(latest) if latest else None,
+        "request": verification_output(latest, "/seller/verification") if latest else None,
     }
 
 
@@ -68,13 +75,19 @@ def submit_verification(
         raise Conflict("A verification request is already pending")
     if not payload.gstin and not payload.pan and not payload.id_proof_path:
         raise ValidationError("Provide at least one identity document: GSTIN, PAN or an ID proof upload")
+    address_proof_path = payload.address_proof_path.strip()
+    id_proof_path = payload.id_proof_path.strip()
+    if address_proof_path:
+        validate_seller_proof(address_proof_path, seller.id)
+    if id_proof_path:
+        validate_seller_proof(id_proof_path, seller.id)
     row = VerificationRequest(
         seller_id=seller.id,
         business_type=payload.business_type.strip(),
         gstin=payload.gstin.strip().upper(),
         pan=payload.pan.strip().upper(),
-        address_proof_path=payload.address_proof_path.strip(),
-        id_proof_path=payload.id_proof_path.strip(),
+        address_proof_path=address_proof_path,
+        id_proof_path=id_proof_path,
         notes=payload.notes.strip(),
     )
     db.add(row)
@@ -93,7 +106,30 @@ def submit_verification(
     audit.record(db, user, "verification.submitted", "verification", row.id)
     db.commit()
     db.refresh(row)
-    return VerificationOut.model_validate(row)
+    return verification_output(row, "/seller/verification")
+
+
+@router.get("/verification/{request_id}/documents/{document_type}")
+def verification_document(
+    request_id: str,
+    document_type: Literal["address", "identity"],
+    seller: CurrentSeller,
+    user: CurrentUser,
+    db: Session = Depends(get_db),
+) -> Response:
+    row = db.get(VerificationRequest, request_id)
+    if not row or row.seller_id != seller.id:
+        raise NotFound("Verification request not found")
+    path = row.address_proof_path if document_type == "address" else row.id_proof_path
+    if not path:
+        raise NotFound("Verification document not found")
+    response = verification_document_response(path, seller.id)
+    audit.record(
+        db, user, "verification.document_accessed", "verification", row.id,
+        {"document_type": document_type},
+    )
+    db.commit()
+    return response
 
 
 @router.get("/integrations", response_model=list[IntegrationOut])
